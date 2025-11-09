@@ -4,6 +4,7 @@ import { AuthContext } from '../../App';
 import { useUsers } from '../../context/UserContext';
 import PropTypes from 'prop-types';
 import { applyTheme } from './theme-utils';
+import { useWebSocket } from '../../hooks/useWebSocket';
 import WebhookManager from '../WebhookManager';
 import ProductsPage from '../Products/ProductsPage';
 import './dashboard.css';
@@ -214,6 +215,14 @@ function SellerDashboard({ data }) {
   const [selectedInventoryItems, setSelectedInventoryItems] = useState(new Set());
   const [isMassEditing, setIsMassEditing] = useState(false);
   const [massEditValues, setMassEditValues] = useState({ quantity: '', threshold: '', fulfillmentType: '' });
+  
+  // WebSocket for live inventory updates
+  const wsUrl = 'ws://localhost:5000';
+  const { isConnected, subscribe, unsubscribe } = useWebSocket(wsUrl, {
+    reconnectOnClose: true,
+    reconnectInterval: 2000,
+    debug: true
+  });
   
   // State for pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -1233,9 +1242,15 @@ function SellerDashboard({ data }) {
 
   // WebSocket real-time inventory updates
   useEffect(() => {
-    if (activeMenuItem !== 'inbounds' || !currentShopId || selectedShop === 'all') {
+    // Connect WebSocket when on products or inbounds page with a specific shop selected
+    const needsWebSocket = (activeMenuItem === 'inbounds' || activeMenuItem === 'products') && currentShopId && selectedShop !== 'all';
+    
+    if (!needsWebSocket) {
+      console.log('⏭️ Skipping WebSocket connection:', { activeMenuItem, currentShopId, selectedShop });
       return;
     }
+
+    console.log('🔌 Attempting WebSocket connection for shop:', currentShopId);
 
     // Get auth token and construct WebSocket URL with token
     const token = localStorage.getItem('token');
@@ -1243,13 +1258,15 @@ function SellerDashboard({ data }) {
     const ws = new WebSocket(wsUrl);
     
     ws.onopen = () => {
-      console.log('📡 WebSocket connected for inventory updates');
+      console.log('✅ WebSocket connected for inventory updates');
       
       // Subscribe to inventory channel for this shop
-      ws.send(JSON.stringify({
+      const subscribeMsg = {
         type: 'subscribe',
         channel: `inventory:${currentShopId}`
-      }));
+      };
+      console.log('📤 Sending subscribe message:', subscribeMsg);
+      ws.send(JSON.stringify(subscribeMsg));
     };
     
     ws.onmessage = (event) => {
@@ -1260,14 +1277,28 @@ function SellerDashboard({ data }) {
         if (message.type === 'inventory_updated' || message.type === 'inventory_created') {
           const { productId, shopId, quantity } = message.data;
           
+          console.log(`🔔 Inventory update notification:`, { productId, shopId, quantity });
+          
           // Update inventory in real-time
           setInventory(prevInventory => {
-            return prevInventory.map(item => {
+            const updated = prevInventory.map(item => {
               if (item.id === productId && item.shop_id === shopId) {
                 console.log(`✅ Live update: ${item.name} quantity: ${item.quantity} → ${quantity}`);
                 return { ...item, quantity };
               }
               return item;
+            });
+            return updated;
+          });
+          
+          // Also update products list if on products page
+          setProducts(prevProducts => {
+            return prevProducts.map(product => {
+              if (product.id === productId) {
+                console.log(`✅ Updated product ${product.name} stock: ${quantity}`);
+                return { ...product, stock: quantity };
+              }
+              return product;
             });
           });
           

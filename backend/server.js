@@ -3721,6 +3721,7 @@ app.post('/api/webhooks/receive/:webhook_slug', express.raw({ type: 'application
                             console.log(`✅ Updated inventory for product ${productId}: ${quantity}`);
                             
                             // Broadcast real-time inventory update via WebSocket
+                            // shopId is already the tracking_id (STR-XXXXXX format)
                             if (wss) {
                               wss.broadcastToChannel(`inventory:${shopId}`, {
                                 type: 'inventory_updated',
@@ -3732,7 +3733,7 @@ app.post('/api/webhooks/receive/:webhook_slug', express.raw({ type: 'application
                                   source: 'shopify_webhook'
                                 }
                               });
-                              console.log(`📡 Broadcasted inventory update to WebSocket clients`);
+                              console.log(`📡 Broadcasted inventory update to channel: inventory:${shopId}`);
                             }
                             
                             // Log transaction
@@ -3761,6 +3762,7 @@ app.post('/api/webhooks/receive/:webhook_slug', express.raw({ type: 'application
                             console.log(`✅ Created inventory for product ${productId}: ${quantity}`);
                             
                             // Broadcast real-time inventory update via WebSocket
+                            // shopId is already the tracking_id (STR-XXXXXX format)
                             if (wss) {
                               wss.broadcastToChannel(`inventory:${shopId}`, {
                                 type: 'inventory_created',
@@ -3772,7 +3774,7 @@ app.post('/api/webhooks/receive/:webhook_slug', express.raw({ type: 'application
                                   source: 'shopify_webhook'
                                 }
                               });
-                              console.log(`📡 Broadcasted inventory creation to WebSocket clients`);
+                              console.log(`📡 Broadcasted inventory creation to channel: inventory:${shopId}`);
                             }
                             
                             // Log transaction
