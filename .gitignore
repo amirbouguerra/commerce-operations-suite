@@ -56,3 +56,7 @@ coverage/
 backend/server.js.bak
 backend/server.js.new
 package.json.bak
+
+
+# Testing Files
+cloudflared.exe
