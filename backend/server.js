@@ -2470,7 +2470,9 @@ app.delete('/api/products/:productId', authenticateToken, async (req, res) => {
             });
           }
 
-          // Delete associated images first
+          // Delete all associated records first (to avoid foreign key constraints)
+          
+          // 1. Delete product images
           sellerDb.query(
             'DELETE FROM product_images WHERE product_id = ?',
             [productId],
@@ -2481,7 +2483,7 @@ app.delete('/api/products/:productId', authenticateToken, async (req, res) => {
             }
           );
 
-          // Delete associated variants
+          // 2. Delete product variants
           sellerDb.query(
             'DELETE FROM product_variants WHERE parent_product_id = ?',
             [productId],
@@ -2492,7 +2494,29 @@ app.delete('/api/products/:productId', authenticateToken, async (req, res) => {
             }
           );
 
-          // Finally, delete the product
+          // 3. Delete inventory records (CRITICAL - prevents foreign key constraint error)
+          sellerDb.query(
+            'DELETE FROM inventory WHERE product_id = ?',
+            [productId],
+            (invError) => {
+              if (invError) {
+                console.error('Error deleting product inventory:', invError);
+              }
+            }
+          );
+
+          // 4. Delete Shopify product mappings
+          sellerDb.query(
+            'DELETE FROM shopify_product_mappings WHERE local_product_id = ?',
+            [productId],
+            (mappingError) => {
+              if (mappingError) {
+                console.error('Error deleting product mappings:', mappingError);
+              }
+            }
+          );
+
+          // Finally, delete the product itself
           sellerDb.query(
             'DELETE FROM products WHERE id = ?',
             [productId],

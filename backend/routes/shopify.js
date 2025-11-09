@@ -592,12 +592,90 @@ router.post('/reconnect/:connection_id', authenticateToken, checkSellerPermissio
 // ==================== SYNC OPERATIONS ====================
 
 /**
+ * @route POST /api/shopify/detect-conflicts/:shop_id
+ * @desc Detect SKU conflicts before syncing
+ */
+router.post('/detect-conflicts/:shop_id', authenticateToken, checkSellerPermission, async (req, res) => {
+  try {
+    const { shop_id } = req.params;
+
+    // Get connection
+    const [connection] = await req.sellerPool.query(
+      'SELECT * FROM shopify_connections WHERE shop_id = ?',
+      [shop_id]
+    );
+
+    if (connection.length === 0) {
+      return res.status(404).json({ error: 'No Shopify connection found' });
+    }
+
+    const conn = connection[0];
+    const shopify = new ShopifyAPI(conn.store_url, conn.access_token);
+
+    // Get all products from Shopify
+    const { products } = await shopify.getProducts({ limit: 250 });
+
+    const conflicts = [];
+
+    for (const shopifyProduct of products) {
+      const variant = shopifyProduct.variants[0] || {};
+      const shopifySku = variant.sku || null;
+
+      if (!shopifySku) continue; // Skip products without SKU
+
+      // Check if already linked by Shopify ID
+      const [linked] = await req.sellerPool.query(
+        'SELECT id FROM products WHERE shopify_product_id = ? AND shop_id = ?',
+        [shopifyProduct.id, conn.shop_id]
+      );
+
+      if (linked.length > 0) continue; // Already linked, no conflict
+
+      // Check for SKU match with unlinked products
+      const [skuMatch] = await req.sellerPool.query(
+        'SELECT id, name, selling_price, sku FROM products WHERE sku = ? AND shop_id = ? AND (shopify_product_id IS NULL OR shopify_product_id = "")',
+        [shopifySku, conn.shop_id]
+      );
+
+      if (skuMatch.length > 0) {
+        // SKU conflict found!
+        conflicts.push({
+          sku: shopifySku,
+          localProduct: {
+            id: skuMatch[0].id,
+            name: skuMatch[0].name,
+            price: skuMatch[0].selling_price
+          },
+          shopifyProduct: {
+            id: shopifyProduct.id,
+            name: shopifyProduct.title,
+            price: variant.price,
+            images: shopifyProduct.images?.length || 0
+          }
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      conflicts: conflicts,
+      hasConflicts: conflicts.length > 0
+    });
+
+  } catch (error) {
+    console.error('Conflict detection error:', error);
+    res.status(500).json({ error: 'Failed to detect conflicts' });
+  }
+});
+
+/**
  * @route POST /api/shopify/sync/products/:shop_id
  * @desc Sync products from Shopify to local database
  */
 router.post('/sync/products/:shop_id', authenticateToken, checkSellerPermission, async (req, res) => {
   try {
     const { shop_id } = req.params;
+    const { skuConflictResolutions } = req.body; // User's decisions on SKU conflicts
     const userId = req.user.userId; // JWT payload has 'userId', not 'id'
 
     // Get connection
@@ -629,7 +707,7 @@ router.post('/sync/products/:shop_id', authenticateToken, checkSellerPermission,
     const logId = logResult.insertId;
 
     // Start sync in background
-    syncProductsFromShopify(conn, shopify, req.sellerPool, userId, logId);
+    syncProductsFromShopify(conn, shopify, req.sellerPool, userId, logId, skuConflictResolutions);
 
     res.json({ 
       success: true, 
@@ -1183,7 +1261,7 @@ router.post('/test-webhook', authenticateToken, async (req, res) => {
 
 // ==================== HELPER FUNCTIONS ====================
 
-async function syncProductsFromShopify(connection, shopify, pool, userId, logId) {
+async function syncProductsFromShopify(connection, shopify, pool, userId, logId, skuConflictResolutions = {}) {
   let processed = 0, succeeded = 0, failed = 0;
 
   try {
@@ -1200,34 +1278,81 @@ async function syncProductsFromShopify(connection, shopify, pool, userId, logId)
       try {
         processed++;
 
-        // Check if product already exists
-        const [existing] = await pool.query(
-          'SELECT * FROM products WHERE shopify_product_id = ?',
-          [shopifyProduct.id]
+        const variant = shopifyProduct.variants[0] || {};
+        const shopifySku = variant.sku || null;
+
+        // Check if product already exists - try multiple strategies:
+        // 1. By shopify_product_id (most reliable - already linked)
+        // 2. By SKU match in same shop (merge manually created products)
+        let [existing] = await pool.query(
+          'SELECT * FROM products WHERE shopify_product_id = ? AND shop_id = ?',
+          [shopifyProduct.id, connection.shop_id]
         );
 
+        // If not found by Shopify ID, try SKU match (only if SKU exists)
+        if (existing.length === 0 && shopifySku) {
+          console.log(`🔍 Product not found by Shopify ID, checking SKU: ${shopifySku}`);
+          
+          const [skuMatch] = await pool.query(
+            'SELECT * FROM products WHERE sku = ? AND shop_id = ? AND (shopify_product_id IS NULL OR shopify_product_id = "")',
+            [shopifySku, connection.shop_id]
+          );
+          
+          if (skuMatch.length > 0) {
+            // SKU conflict detected - check user's decision
+            const resolution = skuConflictResolutions[shopifySku];
+            
+            if (resolution === 'merge') {
+              console.log(`✅ User chose MERGE: ${skuMatch[0].name} → Linking to Shopify`);
+              existing = skuMatch;
+            } else if (resolution === 'keep_both') {
+              console.log(`⚠️ User chose KEEP BOTH: Will create new product, local product keeps SKU`);
+              // Clear the SKU match so a new product gets created
+              // We'll need to modify the Shopify product SKU to avoid future conflicts
+              existing = [];
+            } else if (resolution === 'skip') {
+              console.log(`⏭️ User chose SKIP: Ignoring Shopify product with SKU ${shopifySku}`);
+              succeeded++; // Count as successful skip
+              continue; // Skip this product entirely
+            } else {
+              // No resolution provided - skip by default (user needs to decide)
+              console.log(`❓ No resolution for SKU conflict: ${shopifySku} - Skipping`);
+              failed++;
+              continue;
+            }
+          }
+        }
+
         if (existing.length > 0) {
-          // Update existing product
-          const variant = shopifyProduct.variants[0] || {};
+          // Update existing product with Shopify data
+          console.log(`📝 Updating existing product: ${existing[0].name} → ${shopifyProduct.title}`);
+          console.log(`   Old price: ${existing[0].selling_price} → New price: ${variant.price}`);
+          console.log(`   Product ID: ${existing[0].id}`);
           
           await pool.query(
             `UPDATE products SET 
             name = ?, description = ?, selling_price = ?, purchasing_price = ?,
-            sku = ?, size = ?, weight_grams = ?, shopify_synced_at = NOW()
+            sku = ?, size = ?, weight_grams = ?, 
+            shopify_product_id = ?, shopify_synced_at = NOW()
             WHERE id = ?`,
             [
               shopifyProduct.title,
               shopifyProduct.body_html || '',
               variant.price || 0,
               variant.price ? variant.price * 0.7 : 0,
-              variant.sku || null,
+              shopifySku,
               variant.title !== 'Default Title' ? variant.title : null,
               variant.weight || null,
+              shopifyProduct.id, // Link it to Shopify
               existing[0].id
             ]
           );
           
+          console.log(`✅ Product updated successfully`);
+          console.log(`✅ Product updated successfully`);
+          
           // Update images
+          console.log(`🖼️ Updating images: deleting old, adding ${shopifyProduct.images?.length || 0} new`);
           await pool.query('DELETE FROM product_images WHERE product_id = ?', [existing[0].id]);
           if (shopifyProduct.images && shopifyProduct.images.length > 0) {
             for (let i = 0; i < shopifyProduct.images.length; i++) {
@@ -1239,13 +1364,35 @@ async function syncProductsFromShopify(connection, shopify, pool, userId, logId)
               );
             }
           }
+          
+          // Ensure mapping exists (in case it was SKU-matched and newly linked)
+          const [mappingExists] = await pool.query(
+            'SELECT id FROM shopify_product_mappings WHERE local_product_id = ?',
+            [existing[0].id]
+          );
+          
+          if (mappingExists.length === 0) {
+            await pool.query(
+              `INSERT INTO shopify_product_mappings 
+              (connection_id, shopify_product_id, local_product_id, last_synced_at) 
+              VALUES (?, ?, ?, NOW())`,
+              [connection.id, shopifyProduct.id, existing[0].id]
+            );
+            console.log(`🔗 Created mapping for SKU-matched product`);
+          } else {
+            await pool.query(
+              `UPDATE shopify_product_mappings 
+              SET last_synced_at = NOW() 
+              WHERE id = ?`,
+              [mappingExists[0].id]
+            );
+          }
         } else {
           // Create new product
           const productId = `PRD${Date.now()}${Math.random().toString(36).substr(2, 9)}`.toUpperCase();
-          const variant = shopifyProduct.variants[0] || {};
           
-          console.log(`\n📦 SYNC - Creating product: ${shopifyProduct.title}`);
-          console.log('  - SKU:', variant.sku || 'EMPTY');
+          console.log(`\n📦 SYNC - Creating NEW product: ${shopifyProduct.title}`);
+          console.log('  - SKU:', shopifySku || 'EMPTY');
           console.log('  - Weight:', variant.weight || 'EMPTY');
           console.log('  - Images:', shopifyProduct.images?.length || 0);
           
@@ -1263,7 +1410,7 @@ async function syncProductsFromShopify(connection, shopify, pool, userId, logId)
               shopifyProduct.body_html || '',
               variant.price || 0,
               variant.price ? variant.price * 0.7 : 0,
-              variant.sku || null,
+              shopifySku,
               variant.title !== 'Default Title' ? variant.title : null,
               variant.weight || null,
               shopifyProduct.id,
