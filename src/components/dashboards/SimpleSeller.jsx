@@ -247,6 +247,12 @@ function SellerDashboard({ data }) {
   const [loadingProductDetails, setLoadingProductDetails] = useState(false);
   const [selectedMainImage, setSelectedMainImage] = useState(null); // For image viewer
   
+  // State for SKU conflict resolution
+  const [skuConflicts, setSkuConflicts] = useState([]);
+  const [showConflictModal, setShowConflictModal] = useState(false);
+  const [conflictResolutions, setConflictResolutions] = useState({});
+  const [pendingSyncShopId, setPendingSyncShopId] = useState(null);
+  
   // State for shop creation form
   const [shopFormData, setShopFormData] = useState({
     name: '',
@@ -712,7 +718,7 @@ function SellerDashboard({ data }) {
     }
   }, [syncingShops, fetchShopifyConnections]); // activeMenuItem removed - using ref instead to avoid stale closure
 
-  // Manual sync function (with user feedback)
+  // Manual sync function (with user feedback and SKU conflict detection)
   const handleManualSync = async (shopId) => {
     // Prevent multiple simultaneous syncs
     if (syncingShops[shopId]) {
@@ -723,15 +729,57 @@ function SellerDashboard({ data }) {
     try {
       const token = localStorage.getItem('token');
       
-      // Set syncing state for this shop
-      setSyncingShops(prev => ({ ...prev, [shopId]: true }));
-      
-      // Start the sync
-      const response = await fetch(`http://localhost:5000/api/shopify/sync/products/${shopId}`, {
+      // Step 1: Detect SKU conflicts first
+      console.log(`🔍 Detecting SKU conflicts for shop ${shopId}...`);
+      const conflictResponse = await fetch(`http://localhost:5000/api/shopify/detect-conflicts/${shopId}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
         },
+      });
+
+      if (!conflictResponse.ok) {
+        throw new Error('Failed to detect conflicts');
+      }
+
+      const conflictData = await conflictResponse.json();
+
+      // Step 2: If conflicts found, show modal for user to resolve
+      if (conflictData.hasConflicts && conflictData.conflicts.length > 0) {
+        console.log(`⚠️ Found ${conflictData.conflicts.length} SKU conflicts`);
+        setSkuConflicts(conflictData.conflicts);
+        setPendingSyncShopId(shopId);
+        setConflictResolutions({}); // Reset resolutions
+        setShowConflictModal(true);
+        return; // Wait for user to resolve conflicts
+      }
+
+      // Step 3: No conflicts, proceed with normal sync
+      console.log(`✅ No SKU conflicts detected, proceeding with sync...`);
+      await performSync(shopId, {});
+
+    } catch (error) {
+      console.error('Error during manual sync:', error);
+      alert(`❌ Failed to start sync: ${error.message}`);
+    }
+  };
+
+  // Perform the actual sync (called after conflict resolution or if no conflicts)
+  const performSync = async (shopId, skuConflictResolutions) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Set syncing state for this shop
+      setSyncingShops(prev => ({ ...prev, [shopId]: true }));
+      
+      // Start the sync with conflict resolutions
+      const response = await fetch(`http://localhost:5000/api/shopify/sync/products/${shopId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ skuConflictResolutions }),
       });
 
       if (!response.ok) {
@@ -7078,6 +7126,146 @@ function SellerDashboard({ data }) {
       <footer className="main-footer">
         {/* Footer content will go here */}
       </footer>
+      
+      {/* SKU Conflict Resolution Modal */}
+      {showConflictModal && (
+        <div className="modal-overlay" onClick={() => setShowConflictModal(false)}>
+          <div className="product-view-modal" style={{maxWidth: '800px'}} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>
+                <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1.2em" width="1.2em" style={{verticalAlign: 'middle', marginRight: '8px'}}>
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                SKU Conflicts Detected
+              </h2>
+              <button className="close-btn" onClick={() => setShowConflictModal(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <p style={{marginBottom: '20px', color: 'var(--warning-text)'}}>
+                The following products in Shopify have the same SKU as existing products in your portal. 
+                Please choose how to handle each conflict:
+              </p>
+              
+              {skuConflicts.map((conflict, index) => (
+                <div key={index} style={{
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '8px',
+                  padding: '15px',
+                  marginBottom: '15px',
+                  backgroundColor: 'var(--background-secondary)'
+                }}>
+                  <div style={{marginBottom: '10px', fontWeight: 'bold', color: 'var(--highlight-color)'}}>
+                    SKU: {conflict.sku}
+                  </div>
+                  
+                  <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px'}}>
+                    {/* Local Product */}
+                    <div style={{padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px'}}>
+                      <div style={{fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '5px'}}>
+                        <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                          <line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line>
+                          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                        </svg>
+                        Your Portal Product
+                      </div>
+                      <div style={{fontWeight: '500'}}>{conflict.localProduct.name}</div>
+                      <div style={{fontSize: '14px', color: 'var(--text-secondary)'}}>
+                        Price: ${conflict.localProduct.price}
+                      </div>
+                    </div>
+                    
+                    {/* Shopify Product */}
+                    <div style={{padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px'}}>
+                      <div style={{fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '5px'}}>
+                        <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                          <circle cx="9" cy="21" r="1"></circle>
+                          <circle cx="20" cy="21" r="1"></circle>
+                          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                        </svg>
+                        Shopify Product
+                      </div>
+                      <div style={{fontWeight: '500'}}>{conflict.shopifyProduct.name}</div>
+                      <div style={{fontSize: '14px', color: 'var(--text-secondary)'}}>
+                        Price: ${conflict.shopifyProduct.price} • {conflict.shopifyProduct.images} images
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Resolution Options */}
+                  <div style={{display: 'flex', gap: '10px', flexWrap: 'wrap'}}>
+                    <button
+                      className={`btn-sm ${conflictResolutions[conflict.sku] === 'merge' ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => setConflictResolutions(prev => ({ ...prev, [conflict.sku]: 'merge' }))}
+                    >
+                      <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                      </svg>
+                      Merge (Update portal with Shopify data)
+                    </button>
+                    <button
+                      className={`btn-sm ${conflictResolutions[conflict.sku] === 'keep_both' ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => setConflictResolutions(prev => ({ ...prev, [conflict.sku]: 'keep_both' }))}
+                    >
+                      <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                      </svg>
+                      Keep Both (Create separate products)
+                    </button>
+                    <button
+                      className={`btn-sm ${conflictResolutions[conflict.sku] === 'skip' ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => setConflictResolutions(prev => ({ ...prev, [conflict.sku]: 'skip' }))}
+                    >
+                      <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                        <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                        <line x1="5" y1="19" x2="5" y2="5"></line>
+                      </svg>
+                      Skip (Don't import from Shopify)
+                    </button>
+                  </div>
+                  
+                  {conflictResolutions[conflict.sku] && (
+                    <div style={{marginTop: '10px', padding: '8px', backgroundColor: 'var(--success-background)', borderRadius: '4px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px'}}>
+                      <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      <span>
+                        <strong>Choice:</strong> {
+                          conflictResolutions[conflict.sku] === 'merge' ? 'Will merge and update with Shopify data' :
+                          conflictResolutions[conflict.sku] === 'keep_both' ? 'Will create new product from Shopify' :
+                          'Will skip this Shopify product'
+                        }
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="modal-footer" style={{display: 'flex', justifyContent: 'space-between', gap: '10px'}}>
+              <button className="btn-secondary" onClick={() => setShowConflictModal(false)}>
+                Cancel
+              </button>
+              <button 
+                className="btn-primary"
+                disabled={Object.keys(conflictResolutions).length !== skuConflicts.length}
+                onClick={() => {
+                  setShowConflictModal(false);
+                  performSync(pendingSyncShopId, conflictResolutions);
+                }}
+              >
+                {Object.keys(conflictResolutions).length !== skuConflicts.length 
+                  ? `Choose resolution for all ${skuConflicts.length} conflicts` 
+                  : 'Proceed with Sync'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       
       {/* Product View Modal */}
       {viewModalOpen && (
