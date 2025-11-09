@@ -1,0 +1,171 @@
+/* Enhanced Sidebar Menu Styles */
+
+/* Base styles for sidebar menu items */
+.sidebar-menu-item {
+  padding: 12px 16px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  margin: 2px 8px;
+}
+
+.sidebar-menu-item.active {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.sidebar-menu-item:hover {
+  background-color: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.sidebar-menu-icon {
+  margin-right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  font-size: 16px;
+}
+
+/* Styles for menu items with submenus */
+.sidebar-menu-item.has-submenu {
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.sidebar-menu-item.has-submenu.open {
+  background-color: var(--background-hover);
+}
+
+.sidebar-menu-item.has-submenu.active {
+  background-color: var(--hover-bg);
+}
+
+.sidebar-menu-item.has-submenu.active > .sidebar-menu-header {
+  color: var(--accent-color);
+}
+
+.sidebar-menu-item.has-submenu.active .sidebar-menu-icon {
+  color: var(--accent-color);
+}
+
+.sidebar-menu-header {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  position: relative;
+}
+
+.sidebar-menu-item.has-submenu .submenu-arrow {
+  margin-left: auto;
+  transition: transform 0.3s ease;
+}
+
+.sidebar-menu-item.has-submenu .submenu-arrow.open {
+  transform: rotate(180deg);
+}
+
+/* Submenu styling */
+.sidebar-submenu {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+  width: 100%;
+}
+
+.sidebar-submenu.visible {
+  max-height: 500px; /* Adjust based on your content needs */
+}
+
+.sidebar-submenu-item {
+  padding: 8px 16px 8px 40px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9em;
+  display: flex;
+  align-items: center;
+}
+
+.submenu-icon {
+  margin-right: 10px;
+  font-size: 14px;
+  width: 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.sidebar-submenu-item:hover .submenu-icon {
+  color: var(--text-primary);
+}
+
+.sidebar-submenu-item:hover {
+  background-color: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.sidebar-submenu-item.active {
+  background-color: var(--hover-bg);
+  color: var(--accent-color);
+  font-weight: 500;
+}
+
+.sidebar-submenu-item.active .submenu-icon {
+  color: var(--accent-color);
+}
+
+/* Animation for submenu opening */
+@keyframes slideDown {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 500px;
+    opacity: 1;
+  }
+}
+
+.sidebar-submenu.visible {
+  animation: slideDown 0.3s ease forwards;
+}
+
+/* Collapsed sidebar adjustments */
+.sidebar.collapsed .sidebar-menu-item span:not(.sidebar-menu-icon) {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-menu-item .submenu-arrow {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-submenu {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-menu-item {
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.sidebar.collapsed .sidebar-menu-icon {
+  margin-right: 0;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .sidebar-menu-item {
+    padding: 10px 12px;
+  }
+  
+  .sidebar-submenu-item {
+    padding: 8px 12px 8px 40px;
+  }
+}

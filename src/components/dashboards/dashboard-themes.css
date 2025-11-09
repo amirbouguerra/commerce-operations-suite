@@ -1,0 +1,135 @@
+/* Theme-aware dashboard styles */
+:root {
+  /* Light theme (default) */
+  --background-primary: #ffffff;
+  --background-secondary: #f5f5f5;
+  --background-tertiary: #f0f0f0;
+  --text-primary: #333333;
+  --text-secondary: #555555;
+  --border-color: #e0e0e0;
+  --card-background: #f9f9f9;
+  --highlight-color: #4a90e2;
+  --success-background: #d4edda;
+  --success-text: #155724;
+  --success-border: #c3e6cb;
+  --error-background: #f8d7da;
+  --error-text: #721c24;
+  --error-border: #f5c6cb;
+  --info-bg: #e8f4fd;
+  --info-text: #0a58ca;
+  --info-border: #b6dfff;
+  --warning-bg: #fff3cd;
+  --warning-text: #856404;
+  --warning-border: #ffeeba;
+  --table-header-bg: #f0f0f0;
+  --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark theme */
+[data-theme='dark'] {
+  --background-primary: #121212;
+  --background-secondary: #1e1e1e;
+  --background-tertiary: #2d2d2d;
+  --text-primary: #e0e0e0;
+  --text-secondary: #b0b0b0;
+  --border-color: #444444;
+  --card-background: #2d2d2d;
+  --highlight-color: #64b5f6;
+  --success-background: #1e4620;
+  --success-text: #4caf50;
+  --success-border: #2a623d;
+  --error-background: #471a1a;
+  --error-text: #f44336;
+  --error-border: #612b2b;
+  --info-bg: #172a41;
+  --info-text: #64b5f6;
+  --info-border: #1e3a5a;
+  --warning-bg: #332d09;
+  --warning-text: #ffc107;
+  --warning-border: #4d3f0d;
+  --table-header-bg: #333333;
+  --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Theme-aware dashboard elements */
+.dashboard {
+  background-color: var(--background-primary);
+  color: var(--text-primary);
+}
+
+.dashboard-header {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.profile-section {
+  background-color: var(--card-background);
+  color: var(--text-primary);
+  box-shadow: var(--card-shadow);
+}
+
+.success-message {
+  background-color: var(--success-background);
+  color: var(--success-text);
+}
+
+.error-message {
+  background-color: var(--error-background);
+  color: var(--error-text);
+}
+
+.users-table th {
+  background-color: var(--table-header-bg);
+  color: var(--text-primary);
+}
+
+.users-table td {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.stat-card {
+  background-color: var(--card-background);
+  color: var(--text-primary);
+  box-shadow: var(--card-shadow);
+}
+
+.stat-value {
+  color: var(--highlight-color);
+}
+
+.role-stats li {
+  background-color: var(--background-secondary);
+  color: var(--text-primary);
+}
+
+/* Static highlighting for new users - theme aware, no animation */
+[data-theme='light'] .user-row.new-user td {
+  background-color: rgba(255, 250, 205, 0.3);
+  border-left: 3px solid #ff6b6b;
+}
+
+[data-theme='dark'] .user-row.new-user td {
+  background-color: rgba(66, 61, 36, 0.3);
+  border-left: 3px solid #ff6b6b;
+}
+
+/* Theme toggle button */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  background-color: var(--background-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-primary);
+  cursor: pointer;
+  margin-right: 10px;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+  background-color: var(--background-tertiary);
+}
+
+.theme-toggle-icon {
+  margin-right: 5px;
+}

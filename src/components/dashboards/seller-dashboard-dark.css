@@ -1,0 +1,104 @@
+/* Enhanced dark mode styling for seller dashboard */
+
+/* Dashboard cards with enhanced contrast for dark mode */
+[data-theme='dark'] .kpi-card {
+  background-color: var(--background-tertiary);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+[data-theme='dark'] .kpi-title {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+
+[data-theme='dark'] .kpi-value {
+  color: var(--highlight-color);
+}
+
+[data-theme='dark'] .kpi-icon {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Chart background */
+[data-theme='dark'] .chart-section {
+  background-color: var(--background-tertiary);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme='dark'] .chart-header {
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Dashboard tabs with enhanced visibility */
+[data-theme='dark'] .dashboard-tab {
+  color: var(--text-secondary);
+  border-bottom: 3px solid transparent;
+}
+
+[data-theme='dark'] .dashboard-tab.active {
+  color: var(--highlight-color);
+  border-bottom-color: var(--highlight-color);
+}
+
+[data-theme='dark'] .dashboard-tabs {
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Time filter enhanced for dark mode */
+[data-theme='dark'] .time-filter {
+  background-color: var(--background-tertiary);
+  border: 1px solid var(--border-color);
+}
+
+[data-theme='dark'] .time-filter-item {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .time-filter-item.active {
+  background-color: var(--background-tertiary);
+  color: var(--highlight-color);
+  font-weight: bold;
+}
+
+/* Sidebar with improved contrast */
+[data-theme='dark'] .seller-dashboard .sidebar {
+  background-color: var(--background-primary);
+  border-right: 1px solid var(--border-color);
+}
+
+/* Better visibility for sidebar menu items */
+[data-theme='dark'] .sidebar-menu-item {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .sidebar-menu-item:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme='dark'] .sidebar-menu-item.active {
+  border-left-color: var(--highlight-color);
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--highlight-color);
+}
+
+/* Theme toggle styling */
+[data-theme='dark'] .theme-toggle {
+  background-color: var(--background-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+/* Main content area styling */
+[data-theme='dark'] .main-content {
+  background-color: var(--background-secondary);
+}
+
+/* Navbar with better contrast */
+[data-theme='dark'] .navbar {
+  background-color: var(--background-primary);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}

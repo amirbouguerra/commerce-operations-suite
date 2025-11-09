@@ -1,0 +1,92 @@
+/* Styles for fixing the header and sidebar positions */
+.main-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background-color: var(--header-bg, #ffffff);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  z-index: 1000;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  height: 60px;
+  border-bottom: 1px solid var(--border-color, #e0e0e0);
+}
+
+.sidebar {
+  position: fixed;
+  top: 60px; /* Below the header */
+  left: 0;
+  bottom: 0;
+  width: 250px;
+  background-color: var(--sidebar-bg, #ffffff);
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+  z-index: 900;
+  transition: transform 0.3s ease;
+  overflow-y: auto;
+  border-right: 1px solid var(--border-color, #e0e0e0);
+}
+
+.sidebar.collapsed {
+  transform: translateX(-250px);
+}
+
+.dashboard-container {
+  margin-top: 60px; /* Add margin to account for fixed header */
+}
+
+.dashboard-content {
+  margin-left: 250px; /* Add margin for sidebar */
+  transition: margin-left 0.3s ease;
+  padding: 20px;
+}
+
+.dashboard-content.sidebar-collapsed {
+  margin-left: 0;
+}
+
+/* Sidebar menu items */
+.sidebar-menu {
+  padding: 15px 0;
+}
+
+.sidebar-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  cursor: pointer;
+  color: var(--text-primary, #333);
+  transition: background-color 0.2s;
+}
+
+.sidebar-menu-item:hover {
+  background-color: var(--hover-bg, #f5f5f5);
+}
+
+.sidebar-menu-item.active {
+  background-color: var(--active-bg, #e6f7ff);
+  color: var(--primary-color, #1890ff);
+  border-right: 3px solid var(--primary-color, #1890ff);
+}
+
+.sidebar-menu-icon {
+  margin-right: 10px;
+  font-size: 18px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-250px);
+  }
+  
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  
+  .dashboard-content {
+    margin-left: 0;
+  }
+}

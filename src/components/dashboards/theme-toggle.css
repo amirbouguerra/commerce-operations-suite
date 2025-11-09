@@ -1,0 +1,85 @@
+/* Theme toggle switch styles */
+.theme-toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 30px;
+  margin: 0 10px;
+}
+
+.theme-toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.theme-toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--hover-bg);
+  border: 1px solid var(--border-color);
+  transition: .4s;
+  border-radius: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.theme-toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 22px;
+  width: 22px;
+  left: 4px;
+  bottom: 3px;
+  background-color: var(--container-bg);
+  transition: .4s;
+  border-radius: 50%;
+  z-index: 2;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.3);
+}
+
+.theme-toggle-switch input:checked + .theme-toggle-slider {
+  background-color: var(--primary-color);
+}
+
+.theme-toggle-switch input:checked + .theme-toggle-slider:before {
+  transform: translateX(30px);
+}
+
+.theme-toggle-icon {
+  font-size: 14px;
+  z-index: 1;
+  color: var(--text-primary);
+}
+
+.theme-toggle-switch input:checked ~ .theme-toggle-slider .theme-toggle-icon.sun {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.theme-toggle-switch input:not(:checked) ~ .theme-toggle-slider .theme-toggle-icon.moon {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.theme-toggle-label {
+  margin-left: 10px;
+  color: var(--text-primary);
+  font-size: 14px;
+  user-select: none;
+}
+
+/* Wrapper for toggle and label */
+.theme-toggle-wrapper {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}

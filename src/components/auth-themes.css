@@ -1,0 +1,43 @@
+/* Portal-specific login styles */
+
+/* Common login styles - ensure consistent backgrounds */
+body {
+  background-color: #242424; /* Default dark background */
+}
+
+/* Fix for Admin Portal - ensure it uses dark background like the others */
+body[data-portal="admin"] {
+  background-color: #242424; /* Same dark background as other portals */
+}
+
+/* Ensure consistent form background and input styling across all portals */
+.auth-form {
+  background-color: #1a1a1a;
+}
+
+/* Ensure consistent input styling across all portals */
+.auth-form input, 
+.auth-form select {
+  background-color: #2f2f2f;
+  color: white;
+  border: 1px solid #3f3f3f;
+  border-radius: 4px;
+  padding: 0.8rem;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+/* Consistent input focus state */
+.auth-form input:focus, 
+.auth-form select:focus {
+  outline: none;
+  border-color: #646cff;
+}
+
+/* Consistent error state */
+.auth-form input.error, 
+.auth-form select.error {
+  border-color: #ff4646;
+}

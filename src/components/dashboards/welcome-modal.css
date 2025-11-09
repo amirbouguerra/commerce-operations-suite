@@ -1,0 +1,70 @@
+/* Welcome modal styles */
+.welcome-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.welcome-modal {
+  background-color: var(--card-background, white);
+  border-radius: 12px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+  width: 90%;
+  max-width: 450px;
+  padding: 0;
+  animation: scaleIn 0.3s ease-out;
+  overflow: hidden;
+}
+
+.welcome-modal-content {
+  padding: 24px;
+}
+
+.welcome-modal h2 {
+  margin-top: 0;
+  color: var(--text-primary, #333);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.welcome-modal p {
+  margin-bottom: 24px;
+  color: var(--text-secondary, #555);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.welcome-modal-button {
+  background-color: var(--accent-color, #4a90e2);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 0.2s;
+}
+
+.welcome-modal-button:hover {
+  background-color: var(--accent-color-dark, #3a80d2);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}

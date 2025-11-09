@@ -1,0 +1,247 @@
+/* Improved header layout */
+.main-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--background-primary);
+  border-bottom: 1px solid var(--border-color);
+  height: 70px;
+  padding: 0 20px;
+  box-shadow: var(--card-shadow);
+  width: 100%;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-sizing: border-box;
+}
+
+/* Reset all direct children and nested elements to ensure consistent alignment */
+.main-header *,
+.main-header *::before,
+.main-header *::after {
+  box-sizing: border-box;
+}
+
+/* Left section with logo and hamburger menu */
+.header-left {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100%;
+  position: relative; /* Add positioning context */
+}
+
+/* Right section with theme toggle and profile */
+.header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 20px;
+  position: relative; /* Add positioning context */
+}
+
+/* Hamburger menu button */
+.sidebar-toggle {
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  width: 40px;
+  margin-right: 15px;
+  transition: transform 0.2s;
+  padding: 0;
+  align-self: center;
+  line-height: 1;
+  position: relative;
+  top: 0;
+}
+
+.sidebar-toggle:hover {
+  transform: scale(1.1);
+}
+
+/* Logo styling */
+.brand-logo {
+  display: flex;
+  align-items: center;
+  height: 70px; /* Match header height explicitly */
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  background: #f05454;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+}
+
+/* Theme toggle button */
+.theme-toggle {
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  color: var(--text-primary);
+  padding: 0;
+  align-self: center;
+  margin: 0;
+  position: relative;
+  top: 0;
+}
+
+.theme-toggle:hover {
+  background-color: var(--background-secondary);
+}
+
+.theme-toggle-icon {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+/* User profile dropdown */
+.user-profile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--background-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: bold;
+  border: 2px solid var(--border-color);
+  transition: border-color 0.2s;
+  align-self: center;
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+
+.user-avatar:hover {
+  border-color: var(--highlight-color);
+}
+
+/* Profile dropdown menu */
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  background-color: var(--background-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  box-shadow: var(--card-shadow);
+  width: 200px;
+  z-index: 150;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
+}
+
+.profile-dropdown.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.dropdown-header {
+  padding: 15px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.dropdown-username {
+  font-weight: bold;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.dropdown-role {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.dropdown-body {
+  padding: 10px 0;
+}
+
+.dropdown-item {
+  padding: 10px 15px;
+  display: flex;
+  align-items: center;
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.dropdown-item:hover {
+  background-color: var(--background-secondary);
+}
+
+.dropdown-item-icon {
+  margin-right: 10px;
+  width: 16px;
+  text-align: center;
+}
+
+.dropdown-footer {
+  padding: 10px 15px;
+  border-top: 1px solid var(--border-color);
+}
+
+.logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 8px;
+  background-color: var(--background-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.logout-btn:hover {
+  background-color: #f05454;
+  color: white;
+}

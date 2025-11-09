@@ -1,0 +1,43 @@
+/* KPI Card Icons */
+.kpi-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin-bottom: 10px;
+  font-size: 20px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+}
+
+.kpi-icon.red {
+  background-color: rgba(255, 99, 132, 0.2);
+  color: rgb(255, 99, 132);
+}
+
+.kpi-icon.green {
+  background-color: rgba(75, 192, 192, 0.2);
+  color: rgb(75, 192, 192);
+}
+
+.kpi-icon.blue {
+  background-color: rgba(54, 162, 235, 0.2);
+  color: rgb(54, 162, 235);
+}
+
+/* KPI Card Colors */
+.kpi-card.red {
+  background-color: rgba(255, 99, 132, 0.1);
+  border-left: 4px solid rgb(255, 99, 132);
+}
+
+.kpi-card.green {
+  background-color: rgba(75, 192, 192, 0.1);
+  border-left: 4px solid rgb(75, 192, 192);
+}
+
+.kpi-card.blue {
+  background-color: rgba(54, 162, 235, 0.1);
+  border-left: 4px solid rgb(54, 162, 235);
+}

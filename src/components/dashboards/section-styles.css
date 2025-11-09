@@ -1,0 +1,42 @@
+/* Section Styles for Dashboard Content */
+
+.section-title {
+  padding: 16px 0;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color, #e0e0e0);
+}
+
+.section-title h2 {
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--text-primary, #333);
+  margin: 0;
+}
+
+.section-content {
+  background-color: white;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.section-content p {
+  margin-bottom: 12px;
+  font-size: 16px;
+  color: var(--text-secondary, #666);
+  line-height: 1.5;
+}
+
+/* Dark theme support */
+[data-theme='dark'] .section-title h2 {
+  color: var(--text-primary-dark, #e0e0e0);
+}
+
+[data-theme='dark'] .section-content {
+  background-color: var(--card-bg-dark, #2c2c2c);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme='dark'] .section-content p {
+  color: var(--text-secondary-dark, #bbb);
+}

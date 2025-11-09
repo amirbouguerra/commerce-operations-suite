@@ -1,0 +1,190 @@
+/* Shopify Instructions Modal */
+
+.instructions-modal {
+  background-color: var(--container-bg);
+  border-radius: 12px;
+  width: 90%;
+  max-width: 750px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: modalSlideIn 0.3s ease;
+}
+
+.instructions-body {
+  padding: 24px;
+  color: var(--text-primary);
+}
+
+.instruction-section {
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.instruction-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.instruction-section h3 {
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.instruction-section ol {
+  list-style: none;
+  counter-reset: step-counter;
+  padding-left: 0;
+}
+
+.instruction-section ol > li {
+  counter-increment: step-counter;
+  margin-bottom: 20px;
+  padding-left: 40px;
+  position: relative;
+}
+
+.instruction-section ol > li::before {
+  content: counter(step-counter);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  background-color: var(--primary-color);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.instruction-section ol > li strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+
+.instruction-section ol > li p {
+  color: var(--text-secondary);
+  margin: 4px 0;
+  line-height: 1.6;
+}
+
+.instruction-section code {
+  background-color: var(--background-secondary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9em;
+  color: var(--primary-color);
+}
+
+.permissions-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 12px 0;
+}
+
+.permissions-list li {
+  padding: 6px 0;
+  color: var(--text-secondary);
+}
+
+.permissions-list li::before {
+  display: none;
+}
+
+.credential-box {
+  background-color: var(--info-bg);
+  border-left: 3px solid var(--info-text);
+  padding: 12px 16px;
+  margin: 12px 0;
+  border-radius: 4px;
+}
+
+.credential-box p {
+  margin: 6px 0;
+  color: var(--info-text);
+  font-size: 0.95rem;
+}
+
+.warning-box {
+  background-color: var(--warning-bg);
+  border-left: 3px solid var(--warning-text);
+  padding: 12px 16px;
+  margin: 12px 0;
+  border-radius: 4px;
+  color: var(--warning-text);
+}
+
+.success-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.success-list li {
+  padding: 8px 0;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.troubleshooting .trouble-item {
+  margin-bottom: 20px;
+  padding: 12px;
+  background-color: var(--background-secondary);
+  border-radius: 6px;
+}
+
+.troubleshooting .trouble-item strong {
+  display: block;
+  color: var(--error-text);
+  margin-bottom: 8px;
+}
+
+.troubleshooting .trouble-item p {
+  margin: 4px 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  padding-left: 16px;
+}
+
+.help-footer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.help-footer p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.help-footer a {
+  color: var(--primary-color);
+  text-decoration: none;
+  margin-left: 8px;
+  font-weight: 600;
+}
+
+.help-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Dark theme adjustments */
+[data-theme='dark'] .instructions-modal {
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme='dark'] .instruction-section code {
+  background-color: #2d2d2d;
+}

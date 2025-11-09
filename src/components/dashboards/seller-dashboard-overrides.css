@@ -1,0 +1,144 @@
+/* Important overrides to ensure our styles take precedence */
+.seller-dashboard .kpi-row {
+  display: flex !important;
+  gap: 20px !important;
+  margin-bottom: 20px !important;
+}
+
+.seller-dashboard .kpi-card {
+  flex: 1 !important;
+  background-color: white !important;
+  border-radius: 12px !important;
+  padding: 25px !important;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.seller-dashboard .kpi-card.red {
+  background: linear-gradient(135deg, #ff6b6b10, #ff6b6b30) !important;
+  border-top: 4px solid #ff6b6b !important;
+}
+
+.seller-dashboard .kpi-card.green {
+  background: linear-gradient(135deg, #4CAF5010, #4CAF5030) !important;
+  border-top: 4px solid #4CAF50 !important;
+}
+
+.seller-dashboard .kpi-card.blue {
+  background: linear-gradient(135deg, #2196F310, #2196F330) !important;
+  border-top: 4px solid #2196F3 !important;
+}
+
+.seller-dashboard .kpi-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 15px !important;
+}
+
+.seller-dashboard .kpi-value {
+  font-size: 36px !important;
+  font-weight: 700 !important;
+  margin: 15px 0 10px !important;
+}
+
+.seller-dashboard .kpi-subtitle {
+  font-size: 13px !important;
+  color: #888 !important;
+  margin-top: 5px !important;
+}
+
+.seller-dashboard .kpi-icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 12px !important;
+  font-size: 20px !important;
+}
+
+.seller-dashboard .section-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 20px !important;
+}
+
+.seller-dashboard .section-title {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  margin: 0 !important;
+  position: relative !important;
+  padding-left: 12px !important;
+}
+
+.seller-dashboard .section-title::before {
+  content: '' !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 4px !important;
+  height: 18px !important;
+  background: var(--highlight-color, #4a90e2) !important;
+  border-radius: 2px !important;
+}
+
+.seller-dashboard .products-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 20px !important;
+  margin-bottom: 30px !important;
+}
+
+@media (max-width: 1200px) {
+  .seller-dashboard .products-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Make sure our styles take precedence for the chart */
+.seller-dashboard .chart-visualization {
+  position: relative !important;
+  height: 350px !important;
+  width: 100% !important;
+}
+
+.seller-dashboard .bar-chart {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  height: 200px !important;
+  width: 100% !important;
+  padding-bottom: 30px !important;
+  position: relative !important;
+}
+
+.seller-dashboard .chart-bar {
+  width: 24px !important;
+  background: linear-gradient(180deg, var(--highlight-color, #4a90e2) 0%, rgba(74, 144, 226, 0.3) 100%) !important;
+  border-radius: 4px 4px 0 0 !important;
+}
+
+/* Make sure dashboard tab styles take precedence */
+.seller-dashboard .dashboard-tabs {
+  display: flex !important;
+  border-bottom: 1px solid #eee !important;
+  margin-bottom: 20px !important;
+}
+
+.seller-dashboard .dashboard-tab {
+  padding: 12px 25px !important;
+  font-weight: 600 !important;
+  font-size: 15px !important;
+  cursor: pointer !important;
+  border-bottom: 3px solid transparent !important;
+}
+
+.seller-dashboard .dashboard-tab.active {
+  border-bottom-color: var(--highlight-color, #4a90e2) !important;
+  color: var(--highlight-color, #4a90e2) !important;
+}

@@ -1,0 +1,155 @@
+/* Chart Visualization Styles */
+
+.chart-visualization {
+  position: relative;
+  height: 350px;
+  width: 100%;
+}
+
+.chart-info {
+  display: flex;
+  gap: 30px;
+  margin-bottom: 20px;
+}
+
+.chart-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.chart-stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.chart-placeholder {
+  height: 250px;
+  width: 100%;
+  position: relative;
+}
+
+.chart-filter {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.chart-filter-btn {
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 15px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.chart-filter-btn.active {
+  background-color: var(--highlight-color);
+  color: white;
+  border-color: var(--highlight-color);
+}
+
+/* Bar Chart */
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 200px;
+  width: 100%;
+  padding-bottom: 30px;
+  position: relative;
+}
+
+.bar-chart::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 30px;
+  height: 1px;
+  background-color: #eee;
+}
+
+.chart-bar {
+  width: 24px;
+  background: linear-gradient(180deg, var(--highlight-color) 0%, rgba(74, 144, 226, 0.3) 100%);
+  border-radius: 4px 4px 0 0;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.chart-bar:hover {
+  background: linear-gradient(180deg, #2271d5 0%, rgba(34, 113, 213, 0.4) 100%);
+}
+
+.chart-bar-tooltip {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #333;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+.chart-bar:hover .chart-bar-tooltip {
+  opacity: 1;
+}
+
+.chart-x-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.chart-x-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-align: center;
+  flex: 1;
+}
+
+/* Dark Mode Adjustments */
+[data-theme='dark'] .chart-bar {
+  background: linear-gradient(180deg, var(--highlight-color) 0%, rgba(100, 181, 246, 0.2) 100%);
+}
+
+[data-theme='dark'] .chart-bar:hover {
+  background: linear-gradient(180deg, #64b5f6 0%, rgba(100, 181, 246, 0.3) 100%);
+}
+
+[data-theme='dark'] .bar-chart::after {
+  background-color: #333;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .chart-info {
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .chart-visualization {
+    height: 300px;
+  }
+  
+  .bar-chart {
+    height: 180px;
+  }
+  
+  .chart-bar {
+    width: 16px;
+  }
+}

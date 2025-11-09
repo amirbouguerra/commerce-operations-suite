@@ -1,0 +1,9 @@
+@echo off
+echo Stopping all Node.js processes...
+taskkill /f /im node.exe >nul 2>&1
+
+echo Clearing Vite cache...
+if exist "node_modules\.vite" rmdir /s /q "node_modules\.vite"
+
+echo Starting development servers...
+npm run dev:staff

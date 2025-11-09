@@ -1,0 +1,219 @@
+/* Date Picker Modal Styles */
+:root {
+  --accent-rgb: 0, 120, 212; /* Default blue accent color in RGB format */
+}
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.date-picker-modal {
+  background-color: var(--background-primary);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  width: 360px;
+  max-width: 95%;
+  animation: modal-fade-in 0.25s ease-out;
+  overflow: hidden;
+  animation: modal-fade-in 0.3s ease;
+}
+
+.date-picker-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.date-picker-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-primary);
+  flex-grow: 1;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin-left: 8px;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.close-modal i {
+  font-size: 16px;
+}
+
+.close-modal:hover {
+  background-color: var(--background-secondary);
+  color: var(--text-primary);
+  transform: rotate(90deg);
+}
+
+.date-picker-content {
+  padding: 16px;
+}
+
+.date-input-group {
+  margin-bottom: 14px;
+}
+
+.date-input-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.date-input-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--text-primary);
+  background-color: var(--background-secondary);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.date-input-group input:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 0, 120, 212), 0.2);
+  outline: none;
+}
+
+.date-range-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.date-range-presets button {
+  padding: 8px 10px;
+  background-color: var(--background-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.date-range-presets button:hover {
+  background-color: var(--hover-bg);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.date-picker-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.date-picker-footer button {
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 80px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.cancel-button {
+  background-color: var(--background-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.cancel-button:hover {
+  background-color: var(--hover-bg);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.apply-button {
+  background-color: var(--accent-color);
+  border: 1px solid var(--accent-color);
+  color: white;
+}
+
+.apply-button:hover {
+  background-color: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* Media queries for better responsiveness */
+@media (max-width: 480px) {
+  .date-picker-modal {
+    width: 320px;
+  }
+  
+  .date-picker-content {
+    padding: 12px;
+  }
+  
+  .date-range-presets {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .date-picker-footer {
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 320px) {
+  .date-picker-modal {
+    width: 280px;
+  }
+  
+  .date-range-presets button {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  
+  .date-picker-footer button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

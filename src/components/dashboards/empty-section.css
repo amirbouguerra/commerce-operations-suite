@@ -1,0 +1,38 @@
+/* Styling for empty section pages */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.section-header h2 {
+  font-size: 1.5rem;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.empty-section-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  background-color: var(--background-secondary);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.empty-section-content p {
+  font-size: 1.1rem;
+  margin-top: 20px;
+}
+
+.empty-section-content svg {
+  opacity: 0.4;
+  font-size: 3em;
+}

@@ -1,0 +1,171 @@
+/* Additional CSS to ensure header alignment */
+/* This will be appended to the existing navbar.css */
+
+/* Fix for mixed flex container issues */
+.main-header {
+  align-items: stretch; /* Change to stretch to ensure all items fill height */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.main-header > div {
+  display: flex;
+  align-items: center;
+}
+
+/* Ensure consistent button heights */
+.main-header button {
+  min-height: 40px;
+  margin: auto 0;
+  position: relative;
+}
+
+/* Fix height disparities */
+.header-left > *,
+.header-right > * {
+  margin: auto 0;
+}
+
+.header-left {
+  gap: 1rem;
+}
+
+/* Brand logo with icon */
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-icon {
+  font-size: 20px;
+  color: var(--primary-color);
+}
+
+.logo {
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+}
+
+/* Set explicit size for brand name text */
+.brand-name {
+  height: auto;
+  align-self: center;
+}
+
+/* Ensure profile dropdown is positioned correctly */
+.profile-dropdown {
+  top: 100%; /* Position directly below avatar */
+  right: 0;
+  min-width: 220px;
+  background-color: var(--container-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  z-index: 1000;
+}
+
+/* Reset any potential conflicting inline styles */
+.main-header .sidebar-toggle,
+.main-header .theme-toggle,
+.main-header .user-avatar {
+  position: relative;
+  vertical-align: middle;
+}
+
+/* Ensure sidebar toggle has proper styling */
+.main-header .sidebar-toggle {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--text-primary);
+  font-size: 18px;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+  border: 1px solid var(--border-color);
+}
+
+.main-header .sidebar-toggle:hover {
+  background-color: var(--hover-bg) !important;
+}
+
+/* Theme toggle improvements */
+.theme-toggle-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle-icon {
+  font-size: 14px;
+}
+
+/* User profile dropdown styling */
+.user-profile-dropdown {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.user-avatar-trigger {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.user-avatar-trigger:hover {
+  background-color: var(--hover-bg);
+}
+
+.user-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--primary-color);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.dropdown-chevron {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-left: 5px;
+  transition: transform 0.2s ease;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 220px;
+  background-color: var(--container-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all 0.3s ease;
+  z-index: 1000;
+}
+
+.profile-dropdown.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}

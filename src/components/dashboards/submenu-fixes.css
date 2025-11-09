@@ -1,0 +1,48 @@
+/* Additional submenu styles */
+.shop-submenu {
+  padding-bottom: 10px;
+}
+
+/* Improve accessibility of submenu items */
+.shop-item {
+  padding: 8px 10px;
+}
+
+.shop-item:last-child {
+  margin-bottom: 0;
+}
+
+/* Fix dropdown item styling for submenu */
+.dropdown-item {
+  width: 100%;
+}
+
+.dropdown-item-icon {
+  margin-right: 10px;
+}
+
+/* Fix current selection display */
+.current-selection {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-left: auto;
+  margin-right: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100px;
+}
+
+/* Proper animation for dropdown submenu */
+@keyframes slideDown {
+  from {
+    max-height: 0;
+  }
+  to {
+    max-height: 300px;
+  }
+}
+
+.submenu.visible {
+  animation: slideDown 0.3s ease forwards;
+}

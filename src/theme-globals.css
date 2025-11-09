@@ -1,0 +1,75 @@
+/* Global theme variables and styles */
+
+/* Root variables for light theme (default) */
+:root {
+  --body-bg: #f8f9fa;
+  --container-bg: #ffffff;
+  --text-primary: #333333;
+  --text-secondary: #666666;
+  --border-color: #e0e0e0;
+  --accent-color: #4a90e2;
+  --success-color: #28a745;
+  --error-color: #dc3545;
+  --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark theme overrides */
+[data-theme='dark'] {
+  --body-bg: #121212;
+  --container-bg: #1e1e1e;
+  --text-primary: #e0e0e0;
+  --text-secondary: #b0b0b0;
+  --border-color: #444444;
+  --accent-color: #64b5f6;
+  --success-color: #4caf50;
+  --error-color: #f44336;
+  --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Apply theme to body */
+body {
+  background-color: var(--body-bg);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Apply theme to common components */
+.container, .card, .modal, .panel, .form {
+  background-color: var(--container-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+/* Style links */
+a {
+  color: var(--accent-color);
+}
+
+/* Style buttons */
+button, .btn {
+  background-color: var(--accent-color);
+  color: white;
+}
+
+/* Remove hover effect for buttons globally */
+button:hover, .btn:hover {
+  filter: none;
+  background-color: var(--accent-color);
+}
+
+/* Style input fields */
+input, select, textarea {
+  background-color: var(--container-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+/* Theme transition - applied selectively */
+body, .container, .card, .modal, .panel, .form {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Disable transitions for buttons */
+button, .btn {
+  transition: none;
+}

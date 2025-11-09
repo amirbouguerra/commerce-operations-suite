@@ -1,0 +1,28 @@
+{
+  "name": "authentication",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev:sa": "vite --port 5173 --host sa.localhost",
+    "dev:admin": "vite --port 5174 --host admin.localhost",
+    "dev:staff": "vite --port 5175 --host staff.localhost",
+    "dev:all": "concurrently \"npm run dev:sa\" \"npm run dev:admin\" \"npm run dev:staff\"",
+    "build": "vite build",
+    "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "eslint": "^9.37.0"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.2.1",
+    "font-awesome": "^4.7.0",
+    "prop-types": "^15.8.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.22.3",
+    "vite": "^5.1.6"
+  }
+}
