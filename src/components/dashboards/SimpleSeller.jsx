@@ -1242,31 +1242,65 @@ function SellerDashboard({ data }) {
 
   // WebSocket real-time inventory updates
   useEffect(() => {
-    // Connect WebSocket when on products or inbounds page with a specific shop selected
-    const needsWebSocket = (activeMenuItem === 'inbounds' || activeMenuItem === 'products') && currentShopId && selectedShop !== 'all';
+    // Connect WebSocket when on products or inbounds page
+    const needsWebSocket = (activeMenuItem === 'inbounds' || activeMenuItem === 'products');
+    
+    console.log('🔍 WebSocket Check:', { 
+      activeMenuItem, 
+      currentShopId, 
+      selectedShop,
+      userShopsCount: userShops.length,
+      needsWebSocket,
+      condition1: activeMenuItem === 'inbounds' || activeMenuItem === 'products'
+    });
     
     if (!needsWebSocket) {
-      console.log('⏭️ Skipping WebSocket connection:', { activeMenuItem, currentShopId, selectedShop });
+      console.warn('⏭️ Skipping WebSocket connection - not on products/inbounds page');
       return;
     }
 
-    console.log('🔌 Attempting WebSocket connection for shop:', currentShopId);
+    // Don't connect if no shops are loaded yet
+    if (userShops.length === 0) {
+      console.warn('⏳ Waiting for shops to load before connecting WebSocket...');
+      return;
+    }
+
+    console.log('🔌 Setting up WebSocket connection...');
 
     // Get auth token and construct WebSocket URL with token
     const token = localStorage.getItem('token');
+    if (!token) {
+      console.error('❌ No auth token found, cannot connect WebSocket');
+      return;
+    }
+
     const wsUrl = `ws://localhost:5000/ws?token=${token}`;
     const ws = new WebSocket(wsUrl);
     
     ws.onopen = () => {
       console.log('✅ WebSocket connected for inventory updates');
       
-      // Subscribe to inventory channel for this shop
-      const subscribeMsg = {
-        type: 'subscribe',
-        channel: `inventory:${currentShopId}`
-      };
-      console.log('📤 Sending subscribe message:', subscribeMsg);
-      ws.send(JSON.stringify(subscribeMsg));
+      // Subscribe to inventory channels based on shop selection
+      if (selectedShop === 'all') {
+        // Subscribe to all user's shops
+        console.log(`📡 Subscribing to ${userShops.length} shop channels...`);
+        userShops.forEach(shop => {
+          const subscribeMsg = {
+            type: 'subscribe',
+            channel: `inventory:${shop.id}`
+          };
+          console.log('📤 Subscribing to:', subscribeMsg.channel);
+          ws.send(JSON.stringify(subscribeMsg));
+        });
+      } else if (currentShopId) {
+        // Subscribe to specific shop
+        const subscribeMsg = {
+          type: 'subscribe',
+          channel: `inventory:${currentShopId}`
+        };
+        console.log('📤 Subscribing to:', subscribeMsg.channel);
+        ws.send(JSON.stringify(subscribeMsg));
+      }
     };
     
     ws.onmessage = (event) => {
@@ -1311,23 +1345,39 @@ function SellerDashboard({ data }) {
     };
     
     ws.onerror = (error) => {
-      console.error('WebSocket error:', error);
+      console.error('❌ WebSocket error:', error);
+      console.log('Will attempt to reconnect on next state change...');
     };
     
-    ws.onclose = () => {
-      console.log('📡 WebSocket disconnected');
+    ws.onclose = (event) => {
+      console.log('📡 WebSocket disconnected', {
+        code: event.code,
+        reason: event.reason || 'No reason provided',
+        wasClean: event.wasClean
+      });
     };
     
     return () => {
+      console.log('🧹 Cleaning up WebSocket connection...');
       if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-          type: 'unsubscribe',
-          channel: `inventory:${currentShopId}`
-        }));
+        // Unsubscribe from all channels
+        if (selectedShop === 'all') {
+          userShops.forEach(shop => {
+            ws.send(JSON.stringify({
+              type: 'unsubscribe',
+              channel: `inventory:${shop.id}`
+            }));
+          });
+        } else if (currentShopId) {
+          ws.send(JSON.stringify({
+            type: 'unsubscribe',
+            channel: `inventory:${currentShopId}`
+          }));
+        }
       }
       ws.close();
     };
-  }, [activeMenuItem, currentShopId, selectedShop]);
+  }, [activeMenuItem, currentShopId, selectedShop, userShops]);
   
   // Load product data when entering edit mode
   useEffect(() => {
@@ -1796,6 +1846,9 @@ function SellerDashboard({ data }) {
               if (data.errors && data.errors.length > 0) {
                 allErrors.push(`${shop.name}: ${data.errors.join(', ')}`);
               }
+            } else {
+              // Backend returned error (400, 403, 500, etc.)
+              allErrors.push(`${shop.name}: ${data.message || 'Sync failed'}`);
             }
           } catch (error) {
             allErrors.push(`${shop.name}: ${error.message}`);
