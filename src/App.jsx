@@ -77,7 +77,10 @@ function App() {
     }}>
       <UserProvider>
         <ErrorBoundary>
-          <Router>
+          <Router future={{ 
+            v7_startTransition: true,
+            v7_relativeSplatPath: true
+          }}>
             <Suspense fallback={<LoadingComponent />}>
             <Routes>
               <Route 
@@ -115,7 +118,7 @@ function App() {
                 } 
               />
               <Route 
-                path="/dashboard/:route*" 
+                path="/dashboard/:route/*" 
                 element={
                   isAuthenticated ? (
                     getDashboardComponent()
