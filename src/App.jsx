@@ -62,9 +62,6 @@ function App() {
   );
 
   // User data, auth state, and auth user object are now handled by the useAuth hook
-  
-  // Remove detailed user role logging for security
-  console.log('App - Authentication state:', isAuthenticated ? 'Authenticated' : 'Not authenticated');
 
   return (
     <AuthContext.Provider value={{ 

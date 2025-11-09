@@ -12,16 +12,6 @@ export const makeApiCall = async (endpoint, options = {}) => {
   const currentHost = window.location.host;
   const currentSubdomain = currentHost.split('.')[0];
   
-  // Log the API request for debugging with enhanced subdomain information
-  console.log('API Request:', { 
-    url, 
-    method: options.method || 'GET', 
-    origin: currentOrigin,
-    host: currentHost,
-    subdomain: currentSubdomain,
-    options 
-  });
-  
   // Use real API by default, but switch to mock data if API is unreachable
   let useMockData = false; // Default to using the real API
   
@@ -118,19 +108,10 @@ export const makeApiCall = async (endpoint, options = {}) => {
   // For real API calls
   // Try to make the real API call with proper error handling
   try {
-    console.log(`Making API call to: ${url}`);
     
     // Set timeout to avoid hanging
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout for slower connections
-    
-    // Log the URL and request details for debugging
-    console.log('Request details:', {
-      url,
-      method: config.method || 'GET',
-      headers: config.headers,
-      body: config.body ? '(request has body)' : '(no body)'
-    });
     
     const response = await fetch(url, {
       ...config,
@@ -139,29 +120,19 @@ export const makeApiCall = async (endpoint, options = {}) => {
     
     clearTimeout(timeoutId); // Clear timeout if successful
     
-    // Log response details
-    console.log('Response received:', {
-      status: response.status,
-      statusText: response.statusText,
-      headers: Object.fromEntries([...response.headers.entries()])
-    });
-    
     let data;
     try {
       // Try to parse JSON response
       const contentType = response.headers.get('content-type');
       if (contentType && contentType.includes('application/json')) {
         data = await response.json();
-        console.log('Response data:', data);
       } else {
         // Handle non-JSON responses (text, etc.)
         const textData = await response.text();
-        console.log('Response is not JSON. Text content:', textData);
         
         // Try to parse it anyway (some APIs return JSON with wrong content type)
         try {
           data = JSON.parse(textData);
-          console.log('Successfully parsed text as JSON:', data);
         } catch (parseError) {
           // If it's not JSON, create a simple object with the text
           data = { 

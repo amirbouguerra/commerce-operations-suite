@@ -218,8 +218,6 @@ export const UserProvider = ({ children }) => {
         default:
           endpoint = 'http://localhost:5000/api/dashboard/staff'; // Default to staff endpoint
       }
-      
-      console.log(`Role: ${userRole}, Dashboard endpoint: ${endpoint}, Pending users endpoint: ${pendingEndpoint}`);
 
       const response = await fetch(endpoint, {
         method: 'GET',

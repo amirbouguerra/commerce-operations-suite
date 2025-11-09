@@ -36,10 +36,8 @@ class WebSocketClient {
     this.messageQueue = [];
     this.channels = new Set();
 
-    // Debug logging
-    this.log = this.options.debug 
-      ? (...args) => console.log('[WebSocket]', ...args)
-      : () => {};
+    // Debug logging - disabled for production
+    this.log = () => {};
     
     // Bind methods to prevent 'this' context issues
     this.connect = this.connect.bind(this);
@@ -81,8 +79,6 @@ class WebSocketClient {
                     sessionStorage.getItem('token');
       
       if (token) {
-        // Log token info (without exposing the actual token)
-        console.log(`[WebSocket] Using auth token from storage (length: ${token.length})`);
         
         // Append token to URL
         const separator = wsUrl.includes('?') ? '&' : '?';
@@ -92,7 +88,6 @@ class WebSocketClient {
       }
       
       this.log(`Connecting to ${wsUrl}`);
-      console.log(`[WebSocket] Connecting to: ${wsUrl}`);
       
       this.socket = new WebSocket(wsUrl);
       
@@ -629,15 +624,6 @@ export function useWebSocketChannel(channel, options = {}) {
     
     // Handler for channel messages
     const handleChannelMessage = (message) => {
-      // Enhanced logging for important channels
-      if (channel === 'users:pending' || channel === 'users:all') {
-        console.log(`[WebSocketChannel:${channel}] Received message:`, message);
-      }
-      
-      // For user_registered events, log more details
-      if (message.type === 'user_registered' || message.action === 'add') {
-        console.log(`[WebSocketChannel:${channel}] 🔔 User registration event:`, message);
-      }
       
       // Always update the last message
       setLastChannelMessage(message);

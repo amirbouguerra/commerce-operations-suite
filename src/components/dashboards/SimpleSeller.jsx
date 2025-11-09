@@ -54,13 +54,11 @@ function SellerDashboard({ data }) {
   // Save auto-sync preference to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('autoSyncActive', autoSyncActive);
-    console.log(`💾 Auto-sync preference saved: ${autoSyncActive ? 'ON' : 'OFF'}`);
   }, [autoSyncActive]);
   
   // Save sync interval to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('syncInterval', JSON.stringify(syncInterval));
-    console.log(`💾 Sync interval saved: ${syncInterval.value}${syncInterval.unit}`);
   }, [syncInterval]);
   
   // Close sync settings dropdown when clicking outside
@@ -76,14 +74,6 @@ function SellerDashboard({ data }) {
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
   }, [showSyncSettings]);
-  
-  // Debug logging to understand what data is available
-  console.log('SellerDashboard Component Data:', { 
-    data, 
-    userData, 
-    userRole,
-    userDetails
-  });
   
   // Set active menu item based on current URL path when component mounts
   useEffect(() => {
@@ -120,24 +110,6 @@ function SellerDashboard({ data }) {
       setActiveTab('overview');
     }
   }, []);
-  
-  // Use an effect to debug the profile data
-  useEffect(() => {
-    // Debug logs to help diagnose the issue
-    console.log('=== PROFILE DATA DEBUG ===');
-    console.log('User Name Sources:');
-    console.log('- data.first_name:', data?.first_name);
-    console.log('- data.last_name:', data?.last_name);
-    console.log('- data.profile?.first_name:', data?.profile?.first_name);
-    console.log('- userDetails?.displayName:', userDetails?.displayName);
-    console.log('- userData?.name:', userData?.name);
-    
-    console.log('User Role Sources:');
-    console.log('- data.role_name:', data?.role_name);
-    console.log('- data.role_type:', data?.role_type);
-    console.log('- userRole:', userRole);
-    console.log('=========================');
-  }, [data, userData, userDetails, userRole]);
   
   // State for welcome modal
   const [showWelcomeModal, setShowWelcomeModal] = useState(true);
@@ -428,14 +400,6 @@ function SellerDashboard({ data }) {
   
   // Get user's full name from available sources with proper formatting
   const getUserDisplayName = () => {
-    // Log name data for debugging (less verbose)
-    console.log('Name data sources:', { 
-      first_name: data?.first_name, 
-      last_name: data?.last_name,
-      profile_name: data?.profile?.first_name,
-      userData: userData?.name,
-      userDetails: userDetails?.displayName
-    });
     
     // Try all possible locations where the name might be stored
     
@@ -1189,16 +1153,13 @@ function SellerDashboard({ data }) {
   
   // Fetch products list
   useEffect(() => {
-    console.log(`🔄 fetchProducts useEffect triggered - refreshTrigger: ${refreshTrigger}, activeMenuItem: ${activeMenuItem}`);
     
     const fetchProducts = async () => {
       // Only fetch products when on the products page
       if (activeMenuItem !== 'products') {
-        console.log(`⏭️ Skipping products fetch - not on products page (${activeMenuItem})`);
         return;
       }
       
-      console.log(`📦 Starting products fetch - refreshTrigger: ${refreshTrigger}`);
       setIsLoadingProducts(true);
       setProductsError(null);
       
@@ -1210,8 +1171,6 @@ function SellerDashboard({ data }) {
         if (currentShopId && selectedShop !== 'all') {
           url += `?shop_id=${currentShopId}`;
         }
-        
-        console.log('Fetching products with:', { currentShopId, selectedShop, url });
         
         const response = await fetch(url, {
           headers: {
@@ -1225,10 +1184,7 @@ function SellerDashboard({ data }) {
         }
         
         const data = await response.json();
-        console.log('Products response:', data);
         if (data.success && data.products) {
-          console.log('Setting products:', data.products.length, 'products');
-          console.log('Product shop IDs:', data.products.map(p => ({ name: p.name, shop_id: p.shop_id, shop_name: p.shop_name })));
           setProducts(data.products);
           setTotalProducts(data.products.length);
         }
@@ -1319,21 +1275,17 @@ function SellerDashboard({ data }) {
 
     // Reuse existing connection if already open
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
-      console.log('♻️ Reusing existing WebSocket connection');
       return;
     }
 
-    console.log('🔌 Creating new WebSocket connection...');
     const wsUrl = `ws://localhost:5000/ws?token=${token}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     
     ws.onopen = () => {
-      console.log('✅ WebSocket connected for inventory updates');
       
       // Subscribe to inventory channels based on shop selection
       if (selectedShop === 'all') {
-        console.log(`📡 Subscribing to ${userShops.length} shop channels...`);
         userShops.forEach(shop => {
           ws.send(JSON.stringify({
             type: 'subscribe',
@@ -1355,14 +1307,11 @@ function SellerDashboard({ data }) {
         if (message.type === 'inventory_updated' || message.type === 'inventory_created') {
           const { productId, shopId, quantity } = message.data;
           
-          console.log('🔔 Received inventory update:', { productId, shopId, quantity });
-          
           // Update inventory in real-time
           setInventory(prevInventory => {
             const updated = prevInventory.map(item => {
               // The inventory query returns p.id as the product ID directly
               if (item.id === productId && item.shop_id === shopId) {
-                console.log(`✅ Updated inventory item: ${item.id} (${item.name}) → ${quantity}`);
                 return { ...item, quantity };
               }
               return item;
@@ -1374,7 +1323,6 @@ function SellerDashboard({ data }) {
           setProducts(prevProducts => {
             const updated = prevProducts.map(product => {
               if (product.id === productId) {
-                console.log(`✅ Updated product stock & ready: ${product.id} → ${quantity}`);
                 return { 
                   ...product, 
                   stock: quantity,
@@ -1509,7 +1457,6 @@ function SellerDashboard({ data }) {
   useEffect(() => {
     // Only run auto-sync if enabled
     if (!autoSyncActive) {
-      console.log('⏸️ Auto-sync is disabled, skipping interval setup');
       return;
     }
     
@@ -1518,12 +1465,9 @@ function SellerDashboard({ data }) {
       ? syncInterval.value * 1000 
       : syncInterval.value * 60 * 1000;
     
-    console.log(`🔄 Setting up automatic sync interval (every ${syncInterval.value}${syncInterval.unit})...`);
-    
     const syncAllActiveShops = async () => {
       // Double-check auto-sync is still enabled
       if (!autoSyncActive) {
-        console.log('⏸️ Auto-sync was disabled, skipping cycle');
         return;
       }
       
@@ -2363,15 +2307,11 @@ function SellerDashboard({ data }) {
       const result = await response.json();
       
       if (result.success) {
-        console.log('===== SHOPS DATA =====');
-        console.log('Shops from API:', result.shops);
-        console.log('Shop IDs:', result.shops.map(s => ({ id: s.id, name: s.name, type: typeof s.id })));
         setUserShops(result.shops);
         
         // Set the first shop as default if none selected
         if (result.shops.length > 0 && !currentShopId && !selectedShop) {
           const firstShopId = result.shops[0].id;
-          console.log('Setting first shop as default:', firstShopId, typeof firstShopId);
           setCurrentShopId(firstShopId);
           setSelectedShop(firstShopId);
           // Save to localStorage
@@ -2932,7 +2872,6 @@ function SellerDashboard({ data }) {
       document.body.setAttribute('data-theme', preferences.theme);
       // Store in localStorage
       localStorage.setItem('theme', preferences.theme);
-      console.log('Theme applied in component effect:', preferences.theme);
     }
   }, [preferences]);
 

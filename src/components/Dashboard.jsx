@@ -18,9 +18,6 @@ function Dashboard() {
   const [wrongPortalAccess, setWrongPortalAccess] = useState(false)
   const [accessDeniedInfo, setAccessDeniedInfo] = useState(null)
   
-  // Remove role logging for security
-  console.log('Dashboard Component - User authenticated:', !!authUser)
-  
   // Check for wrong portal access
   useEffect(() => {
     if (checkWrongPortalAccess()) {
@@ -42,7 +39,6 @@ function Dashboard() {
     
     const getDashboardData = async () => {
       try {
-        console.log('Dashboard - Getting user-specific data');
         
         // Get token from localStorage
         const token = localStorage.getItem('token');
@@ -179,8 +175,6 @@ function Dashboard() {
   
   // Get the user role for rendering the correct dashboard
   const role = userRole || (authUser?.role);
-  // Remove role exposure in logs
-  console.log('Dashboard - Rendering appropriate dashboard');
   
   if (!role) {
     console.error('Dashboard - No role available');
