@@ -180,6 +180,9 @@ function SellerDashboard({ data }) {
     activeMenuItemRef.current = activeMenuItem;
   }, [activeMenuItem]);
   
+  // WebSocket ref to prevent duplicate connections
+  const wsRef = useRef(null);
+  
   // State for product creation form
   const [productCategories, setProductCategories] = useState([]);
   const [productFormData, setProductFormData] = useState({
@@ -1293,27 +1296,19 @@ function SellerDashboard({ data }) {
     // Connect WebSocket when on products or inbounds page
     const needsWebSocket = (activeMenuItem === 'inbounds' || activeMenuItem === 'products');
     
-    console.log('🔍 WebSocket Check:', { 
-      activeMenuItem, 
-      currentShopId, 
-      selectedShop,
-      userShopsCount: userShops.length,
-      needsWebSocket,
-      condition1: activeMenuItem === 'inbounds' || activeMenuItem === 'products'
-    });
-    
     if (!needsWebSocket) {
-      console.warn('⏭️ Skipping WebSocket connection - not on products/inbounds page');
+      // Clean up WebSocket if leaving products/inbounds pages
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
       return;
     }
 
     // Don't connect if no shops are loaded yet
     if (userShops.length === 0) {
-      console.warn('⏳ Waiting for shops to load before connecting WebSocket...');
       return;
     }
-
-    console.log('🔌 Setting up WebSocket connection...');
 
     // Get auth token and construct WebSocket URL with token
     const token = localStorage.getItem('token');
@@ -1322,50 +1317,52 @@ function SellerDashboard({ data }) {
       return;
     }
 
+    // Reuse existing connection if already open
+    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+      console.log('♻️ Reusing existing WebSocket connection');
+      return;
+    }
+
+    console.log('🔌 Creating new WebSocket connection...');
     const wsUrl = `ws://localhost:5000/ws?token=${token}`;
     const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
     
     ws.onopen = () => {
       console.log('✅ WebSocket connected for inventory updates');
       
       // Subscribe to inventory channels based on shop selection
       if (selectedShop === 'all') {
-        // Subscribe to all user's shops
         console.log(`📡 Subscribing to ${userShops.length} shop channels...`);
         userShops.forEach(shop => {
-          const subscribeMsg = {
+          ws.send(JSON.stringify({
             type: 'subscribe',
             channel: `inventory:${shop.id}`
-          };
-          console.log('📤 Subscribing to:', subscribeMsg.channel);
-          ws.send(JSON.stringify(subscribeMsg));
+          }));
         });
       } else if (currentShopId) {
-        // Subscribe to specific shop
-        const subscribeMsg = {
+        ws.send(JSON.stringify({
           type: 'subscribe',
           channel: `inventory:${currentShopId}`
-        };
-        console.log('📤 Subscribing to:', subscribeMsg.channel);
-        ws.send(JSON.stringify(subscribeMsg));
+        }));
       }
     };
     
     ws.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data);
-        console.log('📦 WebSocket message received:', message);
         
         if (message.type === 'inventory_updated' || message.type === 'inventory_created') {
           const { productId, shopId, quantity } = message.data;
           
-          console.log(`🔔 Inventory update notification:`, { productId, shopId, quantity });
+          console.log('🔔 Received inventory update:', { productId, shopId, quantity });
           
           // Update inventory in real-time
           setInventory(prevInventory => {
             const updated = prevInventory.map(item => {
+              // The inventory query returns p.id as the product ID directly
               if (item.id === productId && item.shop_id === shopId) {
-                console.log(`✅ Live update: ${item.name} quantity: ${item.quantity} → ${quantity}`);
+                console.log(`✅ Updated inventory item: ${item.id} (${item.name}) → ${quantity}`);
                 return { ...item, quantity };
               }
               return item;
@@ -1375,17 +1372,19 @@ function SellerDashboard({ data }) {
           
           // Also update products list if on products page
           setProducts(prevProducts => {
-            return prevProducts.map(product => {
+            const updated = prevProducts.map(product => {
               if (product.id === productId) {
-                console.log(`✅ Updated product ${product.name} stock: ${quantity}`);
-                return { ...product, stock: quantity };
+                console.log(`✅ Updated product stock & ready: ${product.id} → ${quantity}`);
+                return { 
+                  ...product, 
+                  stock: quantity,
+                  inventory_quantity: quantity  // Update "Ready" column
+                };
               }
               return product;
             });
+            return updated;
           });
-          
-          // Show notification
-          console.log(`🔔 Inventory updated live: Product ${productId} → ${quantity} units`);
         }
       } catch (error) {
         console.error('Error processing WebSocket message:', error);
@@ -1393,37 +1392,20 @@ function SellerDashboard({ data }) {
     };
     
     ws.onerror = (error) => {
-      console.error('❌ WebSocket error:', error);
-      console.log('Will attempt to reconnect on next state change...');
+      console.error('WebSocket error:', error);
     };
     
-    ws.onclose = (event) => {
-      console.log('📡 WebSocket disconnected', {
-        code: event.code,
-        reason: event.reason || 'No reason provided',
-        wasClean: event.wasClean
-      });
-    };
-    
-    return () => {
-      console.log('🧹 Cleaning up WebSocket connection...');
-      if (ws.readyState === WebSocket.OPEN) {
-        // Unsubscribe from all channels
-        if (selectedShop === 'all') {
-          userShops.forEach(shop => {
-            ws.send(JSON.stringify({
-              type: 'unsubscribe',
-              channel: `inventory:${shop.id}`
-            }));
-          });
-        } else if (currentShopId) {
-          ws.send(JSON.stringify({
-            type: 'unsubscribe',
-            channel: `inventory:${currentShopId}`
-          }));
-        }
+    ws.onclose = () => {
+      console.log('🔌 WebSocket disconnected');
+      if (wsRef.current === ws) {
+        wsRef.current = null;
       }
-      ws.close();
+    };
+    
+    // Cleanup: DON'T close WebSocket on every unmount (React Strict Mode remount)
+    // Only clear it if navigating away from products/inbounds pages (handled above)
+    return () => {
+      // Do nothing - connection stays alive until we leave products/inbounds pages
     };
   }, [activeMenuItem, currentShopId, selectedShop, userShops]);
   
