@@ -139,9 +139,8 @@ const upload = multer({
   }
 });
 
-// Secure image serving - removed public access
-// Images now require authentication and ownership verification
-// app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Serve uploaded images statically
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Create MySQL connection pool
 const pool = mysql.createPool({
@@ -2296,7 +2295,8 @@ app.put('/api/products/:productId', authenticateToken, async (req, res) => {
       weight_grams,
       creative_link,
       landing_page_link,
-      status
+      status,
+      images = []
     } = req.body;
 
     // Validation
@@ -2308,6 +2308,7 @@ app.put('/api/products/:productId', authenticateToken, async (req, res) => {
     }
 
     console.log('Updating product:', productId, 'for user:', userId);
+    console.log('Images received:', images);
 
     const sellerDb = mysql.createConnection({
       host: process.env.SELLER_DB_HOST,
@@ -2377,9 +2378,8 @@ app.put('/api/products/:productId', authenticateToken, async (req, res) => {
             'UPDATE products SET ? WHERE id = ?',
             [updateData, productId],
             (updateError) => {
-              sellerDb.end();
-
               if (updateError) {
+                sellerDb.end();
                 console.error('Error updating product:', updateError);
                 return res.status(500).json({
                   success: false,
@@ -2389,14 +2389,75 @@ app.put('/api/products/:productId', authenticateToken, async (req, res) => {
               }
 
               console.log(`Product ${productId} updated successfully`);
-              res.json({
-                success: true,
-                message: 'Product updated successfully',
-                product: {
-                  id: productId,
-                  ...updateData
-                }
-              });
+
+              // Handle images update if provided
+              if (images && images.length > 0) {
+                console.log('Updating images for product', productId);
+                
+                // Delete existing images first
+                sellerDb.query(
+                  'DELETE FROM product_images WHERE product_id = ?',
+                  [productId],
+                  (deleteError) => {
+                    if (deleteError) {
+                      sellerDb.end();
+                      console.error('Error deleting old images:', deleteError);
+                      return res.status(500).json({
+                        success: false,
+                        message: 'Error updating product images',
+                        error: deleteError.message
+                      });
+                    }
+
+                    // Insert new images
+                    const imageValues = images.map((img, index) => {
+                      const imageUrl = typeof img === 'string' ? img : (img.url || img.image_url);
+                      const isPrimary = typeof img === 'object' ? (img.is_primary || (index === 0 ? 1 : 0)) : (index === 0 ? 1 : 0);
+                      const displayOrder = typeof img === 'object' ? (img.display_order || index) : index;
+                      return [productId, imageUrl, isPrimary, displayOrder];
+                    });
+
+                    sellerDb.query(
+                      'INSERT INTO product_images (product_id, image_url, is_primary, display_order) VALUES ?',
+                      [imageValues],
+                      (imageError) => {
+                        sellerDb.end();
+
+                        if (imageError) {
+                          console.error('Error inserting images:', imageError);
+                          return res.status(500).json({
+                            success: false,
+                            message: 'Product updated but images failed',
+                            error: imageError.message
+                          });
+                        }
+
+                        console.log(`Product ${productId} and images updated successfully`);
+                        res.json({
+                          success: true,
+                          message: 'Product and images updated successfully',
+                          product: {
+                            id: productId,
+                            ...updateData,
+                            images: images
+                          }
+                        });
+                      }
+                    );
+                  }
+                );
+              } else {
+                // No images to update
+                sellerDb.end();
+                res.json({
+                  success: true,
+                  message: 'Product updated successfully',
+                  product: {
+                    id: productId,
+                    ...updateData
+                  }
+                });
+              }
             }
           );
         }
