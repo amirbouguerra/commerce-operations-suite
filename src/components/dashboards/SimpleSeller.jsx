@@ -884,11 +884,30 @@ function SellerDashboard({ data }) {
   };
   
   const handleEditConnection = (connection) => {
-    // For now, we'll just show the modal to reconnect
-    // In future, we can pre-populate the modal with existing data
-    alert('ℹ️ To edit connection details, please disconnect and reconnect the store');
-    // Optionally open the modal for reconnection
-    // setShowShopifyModal(true);
+    const storeName = connection?.shop_data?.name || connection?.store_url || 'this store';
+    
+    const confirmed = window.confirm(
+      `Edit connection for "${storeName}"?\n\n` +
+      `You can update the access token to refresh the connection.\n\n` +
+      `Current Store URL: ${connection.store_url}\n` +
+      `Current Status: ${connection.sync_status}\n\n` +
+      `Click OK to enter a new access token.`
+    );
+    
+    if (!confirmed) return;
+    
+    const newToken = prompt(
+      `Enter new Admin API Access Token for "${storeName}":\n\n` +
+      `Leave empty to cancel.\n` +
+      `The token should start with "shpat_..."`
+    );
+    
+    if (!newToken || !newToken.trim()) {
+      return;
+    }
+    
+    // Use the reconnect function with the new token
+    handleReconnect(connection.id, storeName, newToken.trim());
   };
   
   const handleDisconnect = async (shopId) => {
@@ -980,14 +999,22 @@ function SellerDashboard({ data }) {
     }
   };
 
-  const handleReconnect = async (connectionId, storeName) => {
-    const accessToken = prompt(
-      `Reconnecting "${storeName}"\n\n` +
-      `Enter Access Token (leave empty to use saved token):`
-    );
+  const handleReconnect = async (connectionId, storeName, providedToken = null) => {
+    let accessToken;
+    
+    // If token was provided (from Edit button), use it directly
+    if (providedToken !== null) {
+      accessToken = providedToken;
+    } else {
+      // Otherwise, prompt the user
+      accessToken = prompt(
+        `Reconnecting "${storeName}"\n\n` +
+        `Enter Access Token (leave empty to use saved token):`
+      );
 
-    // User cancelled
-    if (accessToken === null) return;
+      // User cancelled
+      if (accessToken === null) return;
+    }
 
     try {
       const token = localStorage.getItem('token');

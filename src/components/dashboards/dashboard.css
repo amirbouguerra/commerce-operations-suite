@@ -2910,6 +2910,14 @@
   white-space: nowrap;
 }
 
+/* Disconnected store buttons - centered layout */
+.integration-card.shopify-disconnected .integration-card-footer button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 .btn-sm {
   padding: 8px 16px;
   font-size: 0.875rem;
@@ -2962,6 +2970,12 @@
 .btn-sm svg {
   margin-right: 6px;
   vertical-align: middle;
+}
+
+/* Disconnected store button svgs - no margin since we use gap */
+.integration-card.shopify-disconnected .integration-card-footer button svg {
+  margin-right: 0;
+  flex-shrink: 0;
 }
 
 
