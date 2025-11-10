@@ -2,14 +2,31 @@ const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
+const jwt = require('jsonwebtoken');
 
 /**
  * Generic Webhooks API Routes
  * These endpoints manage incoming webhooks (where external services POST data to us)
  */
 
-// Middleware to verify authentication token
-const authenticateToken = require('../middleware/auth');
+// Middleware to authenticate JWT token
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ error: 'Access denied' });
+  }
+
+  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+    if (err) {
+      console.error('JWT verification error:', err.message);
+      return res.status(403).json({ error: 'Invalid token' });
+    }
+    req.user = user;
+    next();
+  });
+}
 
 /**
  * GET /api/webhooks/generic
