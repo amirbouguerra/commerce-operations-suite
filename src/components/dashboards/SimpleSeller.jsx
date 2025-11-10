@@ -931,6 +931,55 @@ function SellerDashboard({ data }) {
     }
   };
 
+  const handleDeleteConnection = async (shopId) => {
+    const connection = shopifyConnections.find(c => c.shop_id === shopId);
+    const storeName = connection?.shop_data?.name || connection?.store_url || 'this store';
+    
+    const confirmed = window.confirm(
+      `Are you sure you want to PERMANENTLY DELETE "${storeName}"?\n\n` +
+      `⚠️ WARNING: This action cannot be undone!\n\n` +
+      `This will:\n` +
+      `• Delete the Shopify connection record\n` +
+      `• Remove all saved credentials\n` +
+      `• Keep your shop and products (won't delete your data)\n\n` +
+      `If you want to temporarily stop syncing but keep your credentials, use "Disconnect" instead.`
+    );
+    
+    if (!confirmed) return;
+    
+    try {
+      const token = localStorage.getItem('token');
+      
+      // First disconnect if still active
+      if (connection?.sync_status === 'active') {
+        await fetch(`http://localhost:5000/api/shopify/disconnect/${shopId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+      }
+      
+      // Then delete the connection record
+      const response = await fetch(`http://localhost:5000/api/shopify/connections/${connection.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        alert(`✅ Successfully deleted "${storeName}" connection`);
+        // Refresh the connections list
+        await fetchShopifyConnections();
+      } else {
+        const errorData = await response.json();
+        alert(`❌ Failed to delete connection: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error deleting connection:', error);
+      alert(`❌ Failed to delete connection: ${error.message}`);
+    }
+  };
+
   const handleReconnect = async (connectionId, storeName) => {
     const accessToken = prompt(
       `Reconnecting "${storeName}"\n\n` +
@@ -5442,6 +5491,27 @@ function SellerDashboard({ data }) {
                               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
                             </svg>
                             Reconnect Store
+                          </button>
+                          <button 
+                            className="btn-secondary btn-sm"
+                            onClick={() => handleEditConnection(conn)}
+                            title="Edit connection details"
+                          >
+                            <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                            </svg>
+                            Edit
+                          </button>
+                          <button 
+                            className="btn-danger btn-sm"
+                            onClick={() => handleDeleteConnection(conn.shop_id)}
+                            title="Permanently delete this connection"
+                          >
+                            <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                              <polyline points="3 6 5 6 21 6"></polyline>
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            Delete
                           </button>
                         </div>
                       </div>

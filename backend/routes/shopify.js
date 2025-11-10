@@ -589,6 +589,60 @@ router.post('/reconnect/:connection_id', authenticateToken, checkSellerPermissio
   }
 });
 
+/**
+ * @route DELETE /api/shopify/connections/:connection_id
+ * @desc Permanently delete a Shopify connection record
+ */
+router.delete('/connections/:connection_id', authenticateToken, checkSellerPermission, async (req, res) => {
+  try {
+    const { connection_id } = req.params;
+
+    // Get connection
+    const [connection] = await req.sellerPool.query(
+      'SELECT * FROM shopify_connections WHERE id = ?',
+      [connection_id]
+    );
+
+    if (connection.length === 0) {
+      return res.status(404).json({ error: 'Connection not found' });
+    }
+
+    const conn = connection[0];
+
+    // If connection is still active, disconnect first
+    if (conn.sync_status === 'active' && conn.webhook_ids) {
+      const shopify = new ShopifyAPI(conn.store_url, conn.access_token);
+      const webhookIds = JSON.parse(conn.webhook_ids);
+      
+      for (const webhookId of webhookIds) {
+        try {
+          await shopify.deleteWebhook(webhookId);
+        } catch (error) {
+          console.error(`Failed to delete webhook ${webhookId}:`, error);
+        }
+      }
+    }
+
+    // Delete the connection record
+    await req.sellerPool.query(
+      'DELETE FROM shopify_connections WHERE id = ?',
+      [connection_id]
+    );
+
+    // Update shop status
+    await req.sellerPool.query(
+      `UPDATE shops SET shopify_connected = FALSE, integration_status = NULL WHERE id = ?`,
+      [conn.shop_id]
+    );
+
+    res.json({ success: true, message: 'Shopify connection deleted successfully' });
+
+  } catch (error) {
+    console.error('Delete connection error:', error);
+    res.status(500).json({ error: 'Failed to delete Shopify connection' });
+  }
+});
+
 // ==================== SYNC OPERATIONS ====================
 
 /**
