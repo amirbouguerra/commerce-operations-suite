@@ -1782,107 +1782,64 @@ app.delete('/api/shops/:id', authenticateToken, async (req, res) => {
     console.log('Shop ID:', shopId);
     console.log('User ID:', userId);
     
-    // Get user from auth_system database
-    const authDb = mysql.createConnection({
-      host: process.env.DB_HOST || 'localhost',
-      user: process.env.DB_USER || 'root',
-      password: process.env.DB_PASSWORD || '',
-      database: 'auth_system'
-    });
-
-    authDb.query(
-      'SELECT id FROM users WHERE id = ?',
-      [userId],
-      (authError, authResults) => {
-        authDb.end();
-        
-        if (authError || !authResults || authResults.length === 0) {
-          return res.status(400).json({
-            success: false,
-            message: 'User not found'
-          });
-        }
-
-        const sellerId = authResults[0].id;
-
-        // Connect to seller_portal database
-        const sellerDb = mysql.createConnection({
-          host: process.env.DB_HOST || 'localhost',
-          user: process.env.DB_USER || 'root',
-          password: process.env.DB_PASSWORD || '',
-          database: 'seller_portal'
-        });
-
-        // Check if shop belongs to this seller and get its data
-        sellerDb.query(
-          'SELECT * FROM shops WHERE id = ? AND seller_id = ?',
-          [shopId, sellerId],
-          (checkError, checkResults) => {
-            if (checkError) {
-              console.error('Database check error:', checkError);
-              sellerDb.end();
-              return res.status(500).json({
-                success: false,
-                message: 'Database error: ' + checkError.message
-              });
-            }
-
-            if (!checkResults || checkResults.length === 0) {
-              sellerDb.end();
-              return res.status(404).json({
-                success: false,
-                message: 'Shop not found or you do not have permission to delete it'
-              });
-            }
-
-            const shop = checkResults[0];
-            const logoPath = shop.logo;
-
-            // Delete the shop
-            sellerDb.query(
-              'DELETE FROM shops WHERE id = ? AND seller_id = ?',
-              [shopId, sellerId],
-              (deleteError, deleteResult) => {
-                sellerDb.end();
-                
-                if (deleteError) {
-                  console.error('Error deleting shop:', deleteError);
-                  return res.status(500).json({
-                    success: false,
-                    message: 'Failed to delete shop: ' + deleteError.message
-                  });
-                }
-
-                if (deleteResult.affectedRows === 0) {
-                  return res.status(404).json({
-                    success: false,
-                    message: 'Shop not found'
-                  });
-                }
-
-                // Delete shop logo file if it exists
-                if (logoPath) {
-                  const logoFullPath = path.join(__dirname, logoPath);
-                  fs.unlink(logoFullPath, (unlinkErr) => {
-                    if (unlinkErr) console.error('Error deleting shop logo:', unlinkErr);
-                  });
-                }
-
-                res.json({
-                  success: true,
-                  message: 'Shop deleted successfully'
-                });
-              }
-            );
-          }
-        );
-      }
+    // Verify user exists in auth_system
+    const [authUsers] = await pool.query('SELECT id FROM users WHERE id = ?', [userId]);
+    
+    if (!authUsers || authUsers.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+    
+    const sellerId = authUsers[0].id;
+    
+    // Check if shop belongs to this seller and get its data
+    const [shops] = await sellerPool.query(
+      'SELECT * FROM shops WHERE id = ? AND seller_id = ?',
+      [shopId, sellerId]
     );
+    
+    if (!shops || shops.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Shop not found or you do not have permission to delete it'
+      });
+    }
+    
+    const shop = shops[0];
+    const logoPath = shop.logo;
+    
+    // Delete the shop
+    const [deleteResult] = await sellerPool.query(
+      'DELETE FROM shops WHERE id = ? AND seller_id = ?',
+      [shopId, sellerId]
+    );
+    
+    if (deleteResult.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Shop not found'
+      });
+    }
+    
+    // Delete shop logo file if it exists
+    if (logoPath) {
+      const logoFullPath = path.join(__dirname, logoPath);
+      fs.unlink(logoFullPath, (unlinkErr) => {
+        if (unlinkErr) console.error('Error deleting shop logo:', unlinkErr);
+      });
+    }
+    
+    res.json({
+      success: true,
+      message: 'Shop deleted successfully'
+    });
   } catch (error) {
     console.error('Shop deletion error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error'
+      message: 'Server error: ' + error.message
     });
   }
 });
