@@ -80,37 +80,36 @@ function SellerDashboard({ data }) {
   
   // Set active menu item based on current URL path when component mounts
   useEffect(() => {
-    // Use route from URL params if available
-    if (route) {
-      setActiveMenuItem(route);
+    // Use the full path after /dashboard/ as the active menu item
+    const fullPath = location.pathname.replace('/dashboard/', '').replace('/dashboard', '');
+    const menuRoute = fullPath || 'overview';
+    
+    if (menuRoute) {
+      setActiveMenuItem(menuRoute);
       
       // Also set the appropriate tab
-      if (route === 'overview' || route === 'home') {
+      if (menuRoute === 'overview' || menuRoute === 'home') {
         setActiveTab('overview');
-      } else if (route === 'performance') {
+      } else if (menuRoute === 'performance') {
         setActiveTab('performance');
       } else {
         setActiveTab('overview');
       }
       
       // Open appropriate submenu if it's a submenu route
-      if (route.startsWith('products')) {
+      if (menuRoute.startsWith('products') || menuRoute.startsWith('create') || menuRoute.startsWith('edit-product')) {
         setProductsSubmenuOpen(true);
-      } else if (route.startsWith('orders')) {
+      } else if (menuRoute.startsWith('orders')) {
         setOrdersSubmenuOpen(true);
-      } else if (route.startsWith('statistics')) {
+      } else if (menuRoute.startsWith('statistics')) {
         setStatisticsSubmenuOpen(true);
-      } else if (route.startsWith('shop')) {
+      } else if (menuRoute.startsWith('shop')) {
         setShopSubmenuOpen(true);
-      } else if (route === 'generic-webhooks' || route.startsWith('apps')) {
+      } else if (menuRoute === 'generic-webhooks' || menuRoute.startsWith('apps')) {
         setAppsSubmenuOpen(true);
       }
-    } else {
-      // Default to overview if no specific route
-      setActiveMenuItem('overview');
-      setActiveTab('overview');
     }
-  }, [route]);
+  }, [location.pathname]);
   
   // State for welcome modal - only show if user hasn't seen it before
   const [showWelcomeModal, setShowWelcomeModal] = useState(() => {

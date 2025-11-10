@@ -165,6 +165,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// Middleware to attach WebSocket server to requests (must be after wss initialization)
+// This will be added after wss is created
+
 // Import Shopify routes
 const shopifyRoutes = require('./routes/shopify');
 app.use('/api/shopify', shopifyRoutes);
@@ -1016,6 +1019,12 @@ const wss = new WebSocketServer(server, {
   strictAuth: false, // Allow connections even if auth fails in development
   jwtSecret: process.env.JWT_SECRET || 'your-secret-key',
   debug: true // Enable debug logging for WebSocket server
+});
+
+// Middleware to attach WebSocket server to requests
+app.use((req, res, next) => {
+  req.wss = wss;
+  next();
 });
 
 // Utility function to broadcast user events via WebSocket

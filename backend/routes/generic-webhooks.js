@@ -34,9 +34,9 @@ function authenticateToken(req, res, next) {
  */
 router.get('/', authenticateToken, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.userId || req.user.id;
     
-    const [webhooks] = await req.sellerPool.execute(
+    const [webhooks] = await req.sellerPool.query(
       `SELECT 
         id,
         webhook_title as name,
@@ -120,7 +120,7 @@ router.get('/', authenticateToken, async (req, res) => {
  */
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.userId || req.user.id;
     const { name, description, events, allowedIPs, isActive } = req.body;
 
     // Validate input
@@ -139,7 +139,7 @@ router.post('/', authenticateToken, async (req, res) => {
     const auth_secret = crypto.randomBytes(32).toString('hex');
 
     // Get user's first shop or use a default one
-    const [userShops] = await req.sellerPool.execute(
+    const [userShops] = await req.sellerPool.query(
       'SELECT id FROM shops WHERE seller_id = ? LIMIT 1',
       [userId]
     );
@@ -147,7 +147,7 @@ router.post('/', authenticateToken, async (req, res) => {
     const shop_id = userShops.length > 0 ? userShops[0].id : 'STR-2C30E7'; // Default shop
 
     // Insert webhook
-    const [result] = await req.sellerPool.execute(
+    const [result] = await req.sellerPool.query(
       `INSERT INTO webhook_subscriptions (
         shop_id,
         webhook_type,
@@ -216,12 +216,12 @@ router.post('/', authenticateToken, async (req, res) => {
  */
 router.put('/:id', authenticateToken, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.userId || req.user.id;
     const webhookId = req.params.id;
     const { name, description, events, allowedIPs, isActive } = req.body;
 
     // Verify ownership
-    const [existing] = await req.sellerPool.execute(
+    const [existing] = await req.sellerPool.query(
       'SELECT id FROM webhook_subscriptions WHERE id = ? AND created_by = ? AND webhook_type = "incoming"',
       [webhookId, userId]
     );
@@ -231,7 +231,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
     }
 
     // Update webhook
-    await req.sellerPool.execute(
+    await req.sellerPool.query(
       `UPDATE webhook_subscriptions SET
         webhook_title = ?,
         description = ?,
@@ -263,11 +263,11 @@ router.put('/:id', authenticateToken, async (req, res) => {
  */
 router.delete('/:id', authenticateToken, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.userId || req.user.id;
     const webhookId = req.params.id;
 
     // Verify ownership
-    const [existing] = await req.sellerPool.execute(
+    const [existing] = await req.sellerPool.query(
       'SELECT id FROM webhook_subscriptions WHERE id = ? AND created_by = ? AND webhook_type = "incoming"',
       [webhookId, userId]
     );
@@ -277,7 +277,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     }
 
     // Delete webhook (cascade will handle related logs)
-    await req.sellerPool.execute(
+    await req.sellerPool.query(
       'DELETE FROM webhook_subscriptions WHERE id = ?',
       [webhookId]
     );
@@ -295,11 +295,11 @@ router.delete('/:id', authenticateToken, async (req, res) => {
  */
 router.post('/:id/toggle', authenticateToken, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.userId || req.user.id;
     const webhookId = req.params.id;
 
     // Verify ownership and get current status
-    const [existing] = await req.sellerPool.execute(
+    const [existing] = await req.sellerPool.query(
       'SELECT is_active FROM webhook_subscriptions WHERE id = ? AND created_by = ? AND webhook_type = "incoming"',
       [webhookId, userId]
     );
@@ -311,7 +311,7 @@ router.post('/:id/toggle', authenticateToken, async (req, res) => {
     const newStatus = !existing[0].is_active;
 
     // Toggle status
-    await req.sellerPool.execute(
+    await req.sellerPool.query(
       'UPDATE webhook_subscriptions SET is_active = ?, updated_at = NOW() WHERE id = ?',
       [newStatus, webhookId]
     );
@@ -329,12 +329,12 @@ router.post('/:id/toggle', authenticateToken, async (req, res) => {
  */
 router.post('/:id/test', authenticateToken, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.userId || req.user.id;
     const webhookId = req.params.id;
     const { payload } = req.body;
 
     // Get webhook details
-    const [webhooks] = await req.sellerPool.execute(
+    const [webhooks] = await req.sellerPool.query(
       'SELECT webhook_slug FROM webhook_subscriptions WHERE id = ? AND created_by = ? AND webhook_type = "incoming"',
       [webhookId, userId]
     );

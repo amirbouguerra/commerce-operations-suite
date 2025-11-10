@@ -21,10 +21,15 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
   console.log(`\n📥 Incoming webhook: ${webhook_slug}`);
   console.log(`   IP: ${clientIP}`);
   console.log(`   Payload size: ${JSON.stringify(payload).length} bytes`);
+  console.log(`   Headers:`, {
+    'x-shopify-topic': req.headers['x-shopify-topic'],
+    'x-shopify-hmac-sha256': req.headers['x-shopify-hmac-sha256'],
+    'authorization': req.headers.authorization ? 'Present' : 'None'
+  });
 
   try {
     // Find webhook by slug
-    const [webhooks] = await req.sellerPool.execute(
+    const [webhooks] = await req.sellerPool.query(
       `SELECT 
         id,
         webhook_title,
@@ -50,7 +55,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       console.log(`   ⚠️  Webhook is inactive`);
       
       // Log security event
-      await req.sellerPool.execute(
+      await req.sellerPool.query(
         `INSERT INTO webhook_security_logs (
           subscription_id, event_type, severity, ip_address, details, created_at
         ) VALUES (?, ?, ?, ?, ?, NOW())`,
@@ -58,7 +63,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       );
 
       // Update failed count
-      await req.sellerPool.execute(
+      await req.sellerPool.query(
         'UPDATE webhook_subscriptions SET events_failed = events_failed + 1 WHERE id = ?',
         [webhook.id]
       );
@@ -74,7 +79,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         console.log(`   ⚠️  IP ${clientIP} not in whitelist: ${allowedIPs.join(', ')}`);
         
         // Log security event
-        await req.sellerPool.execute(
+        await req.sellerPool.query(
           `INSERT INTO webhook_security_logs (
             subscription_id, event_type, severity, ip_address, details, created_at
           ) VALUES (?, ?, ?, ?, ?, NOW())`,
@@ -82,7 +87,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         );
 
         // Update stats
-        await req.sellerPool.execute(
+        await req.sellerPool.query(
           `UPDATE webhook_subscriptions SET 
             events_failed = events_failed + 1,
             failed_attempts_count = failed_attempts_count + 1,
@@ -102,7 +107,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         console.log(`   ⚠️  Invalid authentication token`);
         
         // Log security event
-        await req.sellerPool.execute(
+        await req.sellerPool.query(
           `INSERT INTO webhook_security_logs (
             subscription_id, event_type, severity, ip_address, details, created_at
           ) VALUES (?, ?, ?, ?, ?, NOW())`,
@@ -110,7 +115,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         );
 
         // Update stats
-        await req.sellerPool.execute(
+        await req.sellerPool.query(
           `UPDATE webhook_subscriptions SET 
             events_failed = events_failed + 1,
             failed_attempts_count = failed_attempts_count + 1,
@@ -123,8 +128,26 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       }
     }
 
-    // Validate event type if payload contains one
-    let eventType = payload.type || payload.event || payload.event_type || 'unknown';
+    // Validate event type - check payload, headers (Shopify), or default to 'unknown'
+    let eventType = payload.type || payload.event || payload.event_type;
+    
+    // For Shopify webhooks, check X-Shopify-Topic header
+    if (!eventType && req.headers['x-shopify-topic']) {
+      const shopifyTopic = req.headers['x-shopify-topic'];
+      // Map Shopify topics to our event names
+      // "inventory_levels/update" -> "inventory.sync"
+      if (shopifyTopic === 'inventory_levels/update') {
+        eventType = 'inventory.sync';
+      } else {
+        // For other topics, convert "resource/action" to "resource.action"
+        eventType = shopifyTopic.replace('/', '.');
+      }
+    }
+    
+    // If still no event type, default to 'unknown'
+    if (!eventType) {
+      eventType = 'unknown';
+    }
     
     let allowedEvents = [];
     try {
@@ -139,7 +162,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       console.log(`   ⚠️  Event type "${eventType}" not in allowed list: ${allowedEvents.join(', ')}`);
       
       // Log but don't reject - log as warning
-      await req.sellerPool.execute(
+      await req.sellerPool.query(
         `INSERT INTO webhook_event_logs (
           subscription_id,
           connection_id,
@@ -149,10 +172,9 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
           processed,
           error_message,
           created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+        ) VALUES (?, NULL, ?, ?, ?, ?, ?, NOW())`,
         [
           webhook.id,
-          1, // Generic connection ID
           eventType,
           JSON.stringify(payload),
           false,
@@ -161,7 +183,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         ]
       );
 
-      await req.sellerPool.execute(
+      await req.sellerPool.query(
         'UPDATE webhook_subscriptions SET events_failed = events_failed + 1 WHERE id = ?',
         [webhook.id]
       );
@@ -178,7 +200,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     const processingTime = Date.now() - startTime;
 
     // Log successful event
-    await req.sellerPool.execute(
+    await req.sellerPool.query(
       `INSERT INTO webhook_event_logs (
         subscription_id,
         connection_id,
@@ -189,10 +211,9 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         processed_at,
         processing_time_ms,
         created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, NOW())`,
+      ) VALUES (?, NULL, ?, ?, ?, ?, NOW(), ?, NOW())`,
       [
         webhook.id,
-        1, // Generic connection ID
         eventType,
         JSON.stringify(payload),
         true,
@@ -202,7 +223,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     );
 
     // Update webhook statistics
-    await req.sellerPool.execute(
+    await req.sellerPool.query(
       `UPDATE webhook_subscriptions SET 
         events_received = events_received + 1,
         events_processed = events_processed + 1,
@@ -212,13 +233,170 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       [webhook.id]
     );
 
-    // Update rate limiting
-    await req.sellerPool.execute(
-      `INSERT INTO webhook_rate_limits (subscription_id, time_window, request_count, created_at)
-       VALUES (?, NOW(), 1, NOW())
-       ON DUPLICATE KEY UPDATE request_count = request_count + 1`,
-      [webhook.id]
-    );
+    // Update rate limiting - commented out as table doesn't exist yet
+    // await req.sellerPool.query(
+    //   `INSERT INTO webhook_rate_limits (subscription_id, time_window, request_count, created_at)
+    //    VALUES (?, NOW(), 1, NOW())
+    //    ON DUPLICATE KEY UPDATE request_count = request_count + 1`,
+    //   [webhook.id]
+    // );
+
+    // Process inventory updates if event type is inventory.sync
+    if (eventType === 'inventory.sync' && payload.inventory_item_id && payload.available !== undefined) {
+      console.log('🔄 Processing inventory update from webhook...');
+      console.log('📦 Full webhook payload:', JSON.stringify(payload, null, 2));
+      
+      const inventoryItemId = payload.inventory_item_id;
+      const availableQuantity = payload.available;
+
+      try {
+        // First, try to find product by shopify_inventory_item_id
+        let [products] = await req.sellerPool.query(
+          `SELECT p.id as product_id, p.shop_id, p.name, p.fulfillment_type, p.sku
+           FROM products p
+           WHERE p.shopify_inventory_item_id = ?
+           AND p.seller_id = ?
+           LIMIT 1`,
+          [inventoryItemId, webhook.created_by]
+        );
+
+        // If not found by inventory_item_id, try to fetch from Shopify API to get SKU
+        if (!products || products.length === 0) {
+          console.log(`⚠️ Product not found by inventory_item_id: ${inventoryItemId}`);
+          console.log(`🔍 Attempting to fetch SKU from Shopify API...`);
+          
+          // Get Shopify connection for this webhook's creator
+          const [connections] = await req.sellerPool.query(
+            `SELECT sc.store_url, sc.access_token, sc.shop_id
+             FROM shopify_connections sc
+             WHERE sc.shop_id IN (
+               SELECT shop_id FROM shops WHERE seller_id = ?
+             )
+             LIMIT 1`,
+            [webhook.created_by]
+          );
+
+          if (connections && connections.length > 0) {
+            const connection = connections[0];
+            
+            try {
+              // Fetch inventory item from Shopify to get SKU
+              const response = await fetch(
+                `https://${connection.store_url}/admin/api/2024-10/inventory_items/${inventoryItemId}.json`,
+                {
+                  headers: {
+                    'X-Shopify-Access-Token': connection.access_token,
+                    'Content-Type': 'application/json'
+                  }
+                }
+              );
+
+              if (response.ok) {
+                const data = await response.json();
+                const sku = data.inventory_item?.sku;
+                
+                console.log('📦 Shopify API response:', JSON.stringify(data, null, 2));
+                
+                if (sku) {
+                  console.log(`✅ Found SKU from Shopify: ${sku}`);
+                  
+                  // Find product by SKU
+                  [products] = await req.sellerPool.query(
+                    `SELECT p.id as product_id, p.shop_id, p.name, p.fulfillment_type, p.sku
+                     FROM products p
+                     WHERE p.sku = ?
+                     AND p.shop_id = ?
+                     LIMIT 1`,
+                    [sku, connection.shop_id]
+                  );
+
+                  if (products && products.length > 0) {
+                    console.log(`✅ Product matched by SKU: ${products[0].name}`);
+                    
+                    // Save inventory_item_id for future webhooks
+                    await req.sellerPool.query(
+                      'UPDATE products SET shopify_inventory_item_id = ? WHERE id = ?',
+                      [inventoryItemId, products[0].product_id]
+                    );
+                    console.log(`✅ Saved inventory_item_id for future webhooks`);
+                  }
+                } else {
+                  console.log(`⚠️ No SKU found in Shopify inventory item`);
+                }
+              } else {
+                console.log(`❌ Failed to fetch from Shopify API: ${response.status}`);
+              }
+            } catch (fetchError) {
+              console.error('❌ Error fetching from Shopify:', fetchError.message);
+            }
+          } else {
+            console.log(`⚠️ No Shopify connection found for webhook creator`);
+          }
+        }
+
+        if (products && products.length > 0) {
+          const product = products[0];
+          
+          // Only update inventory for self-managed products
+          if (product.fulfillment_type === 'platform_warehouse') {
+            console.log(`⚠️ Skipping inventory update for product ${product.product_id} - warehouse fulfillment`);
+          } else {
+            console.log(`✅ Product found: ${product.name} (${product.product_id})`);
+            
+            // Check if inventory record exists
+            const [existing] = await req.sellerPool.query(
+              'SELECT id FROM inventory WHERE product_id = ? AND shop_id = ?',
+              [product.product_id, product.shop_id]
+            );
+
+            if (existing && existing.length > 0) {
+              // Update existing inventory
+              await req.sellerPool.query(
+                'UPDATE inventory SET quantity = ? WHERE product_id = ? AND shop_id = ?',
+                [availableQuantity, product.product_id, product.shop_id]
+              );
+              console.log(`✅ Updated inventory for product ${product.product_id}: ${availableQuantity}`);
+            } else {
+              // Insert new inventory record
+              await req.sellerPool.query(
+                'INSERT INTO inventory (product_id, shop_id, quantity, low_stock_threshold) VALUES (?, ?, ?, 5)',
+                [product.product_id, product.shop_id, availableQuantity]
+              );
+              console.log(`✅ Created inventory for product ${product.product_id}: ${availableQuantity}`);
+            }
+
+            // Log inventory transaction
+            await req.sellerPool.query(
+              `INSERT INTO inventory_transactions 
+               (product_id, shop_id, quantity_change, transaction_type, notes) 
+               VALUES (?, ?, ?, 'adjustment', 'Generic webhook sync')`,
+              [product.product_id, product.shop_id, availableQuantity]
+            );
+
+            // Broadcast real-time update via WebSocket
+            if (req.wss) {
+              req.wss.broadcastToChannel(`inventory:${product.shop_id}`, {
+                type: 'inventory_updated',
+                timestamp: new Date().toISOString(),
+                data: {
+                  productId: product.product_id,
+                  shopId: product.shop_id,
+                  quantity: availableQuantity,
+                  source: 'generic_webhook'
+                }
+              });
+              console.log(`📡 Broadcasted inventory update to channel: inventory:${product.shop_id}`);
+            }
+          }
+        } else {
+          console.log(`⚠️ No product found with inventory_item_id: ${inventoryItemId}`);
+          console.log(`💡 Product needs to be synced from Shopify first`);
+        }
+      } catch (invError) {
+        console.error('❌ Error processing inventory update:', invError);
+        // Don't fail the webhook - we already logged it as processed
+      }
+    }
 
     console.log(`   ✅ Processed successfully in ${processingTime}ms`);
 
@@ -237,13 +415,13 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
 
     // Try to log error if we have webhook ID
     try {
-      const [webhooks] = await req.sellerPool.execute(
+      const [webhooks] = await req.sellerPool.query(
         'SELECT id FROM webhook_subscriptions WHERE webhook_slug = ? AND webhook_type = "incoming"',
         [webhook_slug]
       );
 
       if (webhooks.length > 0) {
-        await req.sellerPool.execute(
+        await req.sellerPool.query(
           `UPDATE webhook_subscriptions SET 
             events_failed = events_failed + 1,
             last_error = ?,
