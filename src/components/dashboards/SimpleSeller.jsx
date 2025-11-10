@@ -1,11 +1,12 @@
 import React, { useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../App';
 import { useUsers } from '../../context/UserContext';
 import PropTypes from 'prop-types';
 import { applyTheme } from './theme-utils';
 import { useWebSocket } from '../../hooks/useWebSocket';
 import WebhookManager from '../WebhookManager';
+import GenericWebhookDashboard from '../../features/webhooks-generic/components/GenericWebhookDashboard';
 import ProductsPage from '../Products/ProductsPage';
 import './dashboard.css';
 import './dashboard-themes.css'; // Added theme variables
@@ -30,6 +31,8 @@ function SellerDashboard({ data }) {
   const { logout, userData, userRole } = useContext(AuthContext);
   const { preferences, setTheme, userDetails } = useUsers();
   const navigate = useNavigate();
+  const { route } = useParams();
+  const location = useLocation();
   
   // Shopify integration state
   const [showShopifyModal, setShowShopifyModal] = useState(false);
@@ -77,39 +80,37 @@ function SellerDashboard({ data }) {
   
   // Set active menu item based on current URL path when component mounts
   useEffect(() => {
-    const path = window.location.pathname;
-    // Extract the route part after /dashboard/
-    const match = path.match(/\/dashboard\/(.+)/);
-    
-    if (match && match[1]) {
-      // Set the active menu item based on the current route
-      setActiveMenuItem(match[1]);
+    // Use route from URL params if available
+    if (route) {
+      setActiveMenuItem(route);
       
       // Also set the appropriate tab
-      if (match[1] === 'overview' || match[1] === 'home') {
+      if (route === 'overview' || route === 'home') {
         setActiveTab('overview');
-      } else if (match[1] === 'performance') {
+      } else if (route === 'performance') {
         setActiveTab('performance');
       } else {
         setActiveTab('overview');
       }
       
       // Open appropriate submenu if it's a submenu route
-      if (match[1].startsWith('products')) {
+      if (route.startsWith('products')) {
         setProductsSubmenuOpen(true);
-      } else if (match[1].startsWith('orders')) {
+      } else if (route.startsWith('orders')) {
         setOrdersSubmenuOpen(true);
-      } else if (match[1].startsWith('statistics')) {
+      } else if (route.startsWith('statistics')) {
         setStatisticsSubmenuOpen(true);
-      } else if (match[1].startsWith('shop')) {
+      } else if (route.startsWith('shop')) {
         setShopSubmenuOpen(true);
+      } else if (route === 'generic-webhooks' || route.startsWith('apps')) {
+        setAppsSubmenuOpen(true);
       }
     } else {
       // Default to overview if no specific route
       setActiveMenuItem('overview');
       setActiveTab('overview');
     }
-  }, []);
+  }, [route]);
   
   // State for welcome modal - only show if user hasn't seen it before
   const [showWelcomeModal, setShowWelcomeModal] = useState(() => {
@@ -5476,6 +5477,60 @@ function SellerDashboard({ data }) {
                   </div>
                 )}
 
+                {/* Generic Webhooks Integration */}
+                <div className="integration-card">
+                  <div className="integration-card-header">
+                    <div className="integration-icon">
+                      <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="40" width="40" style={{color: 'var(--primary-color)'}}>
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                      </svg>
+                    </div>
+                    <div className="integration-info">
+                      <h3>Generic Webhooks</h3>
+                      <p className="integration-status">Ready to Configure</p>
+                    </div>
+                  </div>
+                  <div className="integration-card-body">
+                    <p className="integration-description">
+                      Create custom webhooks to receive real-time notifications about platform events. 
+                      Send data to your own endpoints without requiring any third-party platform connection.
+                    </p>
+                    <div className="integration-features">
+                      <div className="feature-item">
+                        <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 16 16" height="1em" width="1em">
+                          <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                        </svg>
+                        <span>Platform event notifications</span>
+                      </div>
+                      <div className="feature-item">
+                        <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 16 16" height="1em" width="1em">
+                          <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                        </svg>
+                        <span>Custom endpoint URLs</span>
+                      </div>
+                      <div className="feature-item">
+                        <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 16 16" height="1em" width="1em">
+                          <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                        </svg>
+                        <span>Secure HMAC signatures</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="integration-card-footer">
+                    <button 
+                      className="btn-primary" 
+                      onClick={() => handleMenuNavigation('generic-webhooks')}
+                      title="Manage Generic Webhooks"
+                    >
+                      <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+                        <path d="M12 5v14M5 12h14"></path>
+                      </svg>
+                      Manage Webhooks
+                    </button>
+                  </div>
+                </div>
+
                 {/* Placeholder for future integrations */}
                 <div className="integration-card coming-soon">
                   <div className="integration-card-header">
@@ -5504,6 +5559,11 @@ function SellerDashboard({ data }) {
 
         {/* Webhooks Route */}
         {(activeMenuItem === 'webhooks' || activeMenuItem === 'webhook-management') && <WebhookManager selectedShop={selectedShop} />}
+
+        {/* Generic Webhooks Route */}
+        {activeMenuItem === 'generic-webhooks' && (
+          <GenericWebhookDashboard onBack={() => navigate('/dashboard/apps')} />
+        )}
 
         {/* Statistics Routes - Empty with proper headers now */}
         {activeMenuItem.startsWith('statistics') && (

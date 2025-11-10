@@ -12,7 +12,7 @@ export default function WebhookList({ webhooks, onEdit, onDelete, onToggle, onTe
       <div className="empty-state">
         <FiActivity size={48} className="empty-icon" />
         <h3>No Webhooks Configured</h3>
-        <p>Create your first webhook to start receiving platform events</p>
+        <p>Create your first webhook to start receiving data from external services</p>
       </div>
     );
   }
@@ -62,22 +62,28 @@ export default function WebhookList({ webhooks, onEdit, onDelete, onToggle, onTe
 
           <div className="webhook-item-body">
             <div className="webhook-detail">
-              <span className="detail-label">URL:</span>
-              <span className="detail-value">{webhook.url}</span>
+              <span className="detail-label">Webhook URL:</span>
+              <span className="detail-value">{webhook.webhookUrl || webhook.url}</span>
             </div>
             <div className="webhook-detail">
-              <span className="detail-label">Events:</span>
+              <span className="detail-label">Data Types:</span>
               <div className="event-tags">
                 {webhook.events.map((event, index) => (
                   <span key={index} className="event-tag">{event}</span>
                 ))}
               </div>
             </div>
-            {webhook.lastDelivery && (
+            {webhook.allowedIPs && webhook.allowedIPs.length > 0 && (
               <div className="webhook-detail">
-                <span className="detail-label">Last Delivery:</span>
+                <span className="detail-label">IP Whitelist:</span>
+                <span className="detail-value">{webhook.allowedIPs.length} IP(s)</span>
+              </div>
+            )}
+            {webhook.lastReceived && (
+              <div className="webhook-detail">
+                <span className="detail-label">Last Received:</span>
                 <span className="detail-value">
-                  {new Date(webhook.lastDelivery).toLocaleString()}
+                  {new Date(webhook.lastReceived).toLocaleString()}
                 </span>
               </div>
             )}
@@ -86,8 +92,8 @@ export default function WebhookList({ webhooks, onEdit, onDelete, onToggle, onTe
           <div className="webhook-item-footer">
             <div className="webhook-stats">
               <div className="stat-item">
-                <span className="stat-label">Total Deliveries:</span>
-                <span className="stat-value">{webhook.totalDeliveries || 0}</span>
+                <span className="stat-label">Total Requests:</span>
+                <span className="stat-value">{webhook.totalRequests || 0}</span>
               </div>
               <div className="stat-item">
                 <span className="stat-label">Success Rate:</span>
@@ -96,9 +102,9 @@ export default function WebhookList({ webhooks, onEdit, onDelete, onToggle, onTe
                 </span>
               </div>
               <div className="stat-item">
-                <span className="stat-label">Failed:</span>
+                <span className="stat-label">Rejected:</span>
                 <span className="stat-value error">
-                  {webhook.failedDeliveries || 0}
+                  {webhook.rejectedRequests || 0}
                 </span>
               </div>
             </div>

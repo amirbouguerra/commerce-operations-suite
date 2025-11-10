@@ -21,8 +21,8 @@ export default function GenericWebhookCard({ onManageClick }) {
 
       <div className="integration-card-body">
         <p className="integration-description">
-          Create custom webhooks to receive real-time notifications about platform events. 
-          Send data to any external service without requiring third-party integrations.
+          Generate unique webhook URLs to receive real-time data from external services. 
+          Accept incoming data without requiring third-party integrations.
         </p>
 
         <div className="integration-features">
@@ -30,19 +30,19 @@ export default function GenericWebhookCard({ onManageClick }) {
             <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 16 16" height="1em" width="1em">
               <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"></path>
             </svg>
-            <span>Custom event triggers</span>
+            <span>Unique webhook URLs</span>
           </div>
           <div className="feature-item">
             <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 16 16" height="1em" width="1em">
               <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"></path>
             </svg>
-            <span>Secure payload delivery</span>
+            <span>IP whitelisting & security</span>
           </div>
           <div className="feature-item">
             <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 16 16" height="1em" width="1em">
               <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"></path>
             </svg>
-            <span>Delivery logs & retry</span>
+            <span>Request logs & validation</span>
           </div>
         </div>
       </div>

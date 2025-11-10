@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { FiArrowLeft, FiPlus } from 'react-icons/fi';
 import WebhookList from './WebhookList';
 import WebhookForm from './WebhookForm';
 import WebhookTestPanel from './WebhookTestPanel';
@@ -103,7 +102,10 @@ export default function GenericWebhookDashboard({ onBack }) {
         </div>
         <div className="header-right-section">
           <button className="btn-primary" onClick={handleCreateNew}>
-            <FiPlus size={16} />
+            <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
             Create Webhook
           </button>
         </div>
@@ -112,8 +114,8 @@ export default function GenericWebhookDashboard({ onBack }) {
       {/* Description */}
       <div className="dashboard-description">
         <p>
-          Configure webhooks to receive real-time notifications about platform events. 
-          Webhooks will send HTTP POST requests to your specified endpoints with event data.
+          Generate unique webhook URLs to receive data from external services. 
+          Each webhook provides a secure endpoint that external systems can POST data to.
         </p>
       </div>
 

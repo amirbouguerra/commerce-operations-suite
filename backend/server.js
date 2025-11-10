@@ -3207,6 +3207,13 @@ app.post('/api/inventory/sync-shopify/:shopId', authenticateToken, async (req, r
 // WEBHOOK MANAGEMENT API ENDPOINTS
 // ============================================
 
+// Generic Incoming Webhooks API Routes
+const genericWebhooksRouter = require('./routes/generic-webhooks');
+const incomingWebhooksRouter = require('./routes/incoming-webhooks');
+
+app.use('/api/webhooks/generic', genericWebhooksRouter);
+app.use('/webhooks/incoming', incomingWebhooksRouter);
+
 // Get all webhook subscriptions for a user
 app.get('/api/webhooks/subscriptions', authenticateToken, async (req, res) => {
   try {
