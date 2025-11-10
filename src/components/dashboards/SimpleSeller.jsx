@@ -2624,6 +2624,49 @@ function SellerDashboard({ data }) {
     }
   };
   
+  // Handle shop deletion
+  const handleShopDelete = async (shopId) => {
+    // Get shop name for confirmation
+    const shop = userShops.find(s => (s.database_id || s.id) === shopId);
+    const shopName = shop ? shop.name : 'this shop';
+    
+    if (!confirm(`Are you sure you want to delete "${shopName}"? This action cannot be undone and will delete all associated products and data.`)) {
+      return;
+    }
+    
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/shops/${shopId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setShopSubmitMessage({ type: 'success', text: 'Shop deleted successfully!' });
+        
+        // Refresh shops list
+        await fetchShops();
+        
+        // Switch back to "all" view
+        setSelectedShop('all');
+        
+        // Clear message after 3 seconds
+        setTimeout(() => {
+          setShopSubmitMessage(null);
+        }, 3000);
+      } else {
+        setShopSubmitMessage({ type: 'error', text: data.message || 'Failed to delete shop' });
+      }
+    } catch (error) {
+      console.error('Error deleting shop:', error);
+      setShopSubmitMessage({ type: 'error', text: 'Error deleting shop. Please try again.' });
+    }
+  };
+  
   // Get cities for selected state (placeholder - you can expand this)
   // Handle product view
   const handleViewProduct = async (productId) => {
@@ -6243,6 +6286,26 @@ function SellerDashboard({ data }) {
                       onClick={() => setSelectedShop('all')}
                     >
                       Cancel
+                    </button>
+                    <div style={{ flex: 1 }}></div>
+                    <button 
+                      type="button" 
+                      className="btn-secondary"
+                      style={{ 
+                        backgroundColor: '#dc3545',
+                        color: 'white',
+                        border: 'none'
+                      }}
+                      onClick={() => {
+                        const shop = userShops.find(s => s.id === selectedShop);
+                        if (shop) {
+                          const shopIdForDelete = shop.database_id || shop.id;
+                          handleShopDelete(shopIdForDelete);
+                        }
+                      }}
+                      disabled={isSubmittingShop}
+                    >
+                      Delete Shop
                     </button>
                     <button 
                       type="submit" 
