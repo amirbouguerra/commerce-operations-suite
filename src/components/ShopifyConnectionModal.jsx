@@ -22,7 +22,7 @@ const ShopifyConnectionModal = ({ isOpen, onClose, shopId, onSuccess }) => {
       const token = localStorage.getItem('token');
       
       // Only send current_shop_id if it's a valid shop ID (not 'all', null, or undefined)
-      const validShopId = (shopId && shopId !== 'all' && typeof shopId !== 'string') ? shopId : null;
+      const validShopId = (shopId && shopId !== 'all') ? shopId : null;
       
       console.log('Shopify Connect - shopId prop:', shopId);
       console.log('Shopify Connect - validShopId:', validShopId);
