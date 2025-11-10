@@ -3567,7 +3567,11 @@ app.post('/api/webhooks/receive/:webhook_slug', express.raw({ type: 'application
             ],
             (logError, logResult) => {
               if (logError) {
-                console.error('Error logging webhook event:', logError);
+                console.error('❌ Error logging webhook event:', logError);
+                console.error('SQL Error details:', logError.sqlMessage);
+                // Don't return here - continue processing even if logging fails
+              } else {
+                console.log('✅ Webhook event logged successfully');
               }
 
               // Process inventory updates if topic is inventory_levels/update
@@ -3612,7 +3616,41 @@ app.post('/api/webhooks/receive/:webhook_slug', express.raw({ type: 'application
                           [subscription.shop_id],
                           async (connError, connections) => {
                             if (connError || !connections || connections.length === 0) {
-                              console.error('❌ No Shopify connection found for shop');
+                              console.log('⚠️ No Shopify API connection for shop:', subscription.shop_id);
+                              console.log('🔧 Attempting to match product by stored inventory_item_id or creating pending update...');
+                              
+                              // Strategy for stores WITHOUT Shopify API:
+                              // 1. Store the inventory_item_id update in a pending table
+                              // 2. When seller adds/links the product, we'll apply the update
+                              
+                              db.query(
+                                `INSERT INTO pending_inventory_updates 
+                                 (shop_id, inventory_item_id, quantity, webhook_payload, created_at)
+                                 VALUES (?, ?, ?, ?, NOW())
+                                 ON DUPLICATE KEY UPDATE 
+                                 quantity = VALUES(quantity), 
+                                 webhook_payload = VALUES(webhook_payload),
+                                 updated_at = NOW()`,
+                                [subscription.shop_id, inventoryItemId, availableQuantity, JSON.stringify(payload)],
+                                (insertError) => {
+                                  if (insertError) {
+                                    console.error('❌ Error storing pending inventory update:', insertError);
+                                  } else {
+                                    console.log(`✅ Stored pending inventory update: inventory_item_id=${inventoryItemId}, quantity=${availableQuantity}`);
+                                    console.log('💡 This will be applied when the product is linked to this inventory_item_id');
+                                  }
+                                  
+                                  // Mark webhook as processed with note
+                                  db.query(
+                                    'UPDATE webhook_event_logs SET processed = TRUE, notes = ? WHERE subscription_id = ? ORDER BY created_at DESC LIMIT 1',
+                                    [`Pending: No product match for inventory_item_id ${inventoryItemId}. Update stored for later.`, subscription.id],
+                                    (noteError) => {
+                                      if (noteError) console.error('Error updating webhook log:', noteError);
+                                    }
+                                  );
+                                }
+                              );
+                              
                               return callback();
                             }
 

@@ -35,6 +35,7 @@ const WebhookManager = ({ selectedShop }) => {
 
   const fetchWebhooks = async () => {
     try {
+      setLoading(true);
       const token = localStorage.getItem('token');
       const response = await fetch('http://localhost:5000/api/webhooks/subscriptions', {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -42,6 +43,8 @@ const WebhookManager = ({ selectedShop }) => {
       
       if (response.ok) {
         const data = await response.json();
+        console.log('📥 Fetched webhooks:', data.webhooks?.length || 0, 'webhooks');
+        console.log('📊 Webhook data:', data.webhooks);
         setWebhooks(data.webhooks || []);
       }
     } catch (error) {
@@ -83,9 +86,17 @@ const WebhookManager = ({ selectedShop }) => {
       
       if (response.ok) {
         const data = await response.json();
-        alert('Webhook created successfully!');
+        const createdShopId = formData.shop_id;
+        
+        // Check if the created webhook will be visible with current filter
+        if (selectedShop && selectedShop !== 'all' && selectedShop !== createdShopId) {
+          alert('✅ Webhook created successfully!\n\n⚠️ Note: The webhook was created for a different shop. Switch to "All Stores" or select the specific shop to view it.');
+        } else {
+          alert('✅ Webhook created successfully!');
+        }
+        
         setShowCreateModal(false);
-        fetchWebhooks();
+        await fetchWebhooks(); // Ensure webhooks are refetched
         resetForm();
       } else {
         const error = await response.json();
@@ -158,9 +169,23 @@ const WebhookManager = ({ selectedShop }) => {
   };
 
   // Filter webhooks based on selected shop
+  // Convert both to strings for comparison to handle type mismatches
   const filteredWebhooks = selectedShop === 'all' || !selectedShop
     ? webhooks
-    : webhooks.filter(w => w.shop_id === selectedShop);
+    : webhooks.filter(w => String(w.shop_id) === String(selectedShop));
+
+  console.log('🔍 Filtering webhooks:', { 
+    selectedShop: String(selectedShop),
+    selectedShopType: typeof selectedShop,
+    totalWebhooks: webhooks.length, 
+    filteredCount: filteredWebhooks.length,
+    webhookShopIds: webhooks.map(w => ({ 
+      id: w.id, 
+      shop_id: w.shop_id, 
+      shop_id_type: typeof w.shop_id,
+      shop_name: w.shop_name 
+    }))
+  });
 
   // Group webhooks by shop (for "All Stores" view)
   const groupedWebhooks = filteredWebhooks.reduce((groups, webhook) => {

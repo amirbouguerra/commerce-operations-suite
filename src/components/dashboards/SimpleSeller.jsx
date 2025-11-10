@@ -111,8 +111,11 @@ function SellerDashboard({ data }) {
     }
   }, []);
   
-  // State for welcome modal
-  const [showWelcomeModal, setShowWelcomeModal] = useState(true);
+  // State for welcome modal - only show if user hasn't seen it before
+  const [showWelcomeModal, setShowWelcomeModal] = useState(() => {
+    const hasSeenWelcome = localStorage.getItem('hasSeenWelcomeModal');
+    return hasSeenWelcome !== 'true';
+  });
   
   // State for active tab and time filter
   const [activeTab, setActiveTab] = useState('overview');
@@ -130,8 +133,9 @@ function SellerDashboard({ data }) {
     // Load from localStorage or default to null (will be set when shops load)
     const saved = localStorage.getItem('selectedShop');
     if (!saved || saved === 'null') return null;
-    // Keep as number if it's a shop ID, otherwise keep as string (e.g., 'all')
-    return saved === 'all' ? 'all' : parseInt(saved);
+    // Keep as-is - shop IDs can be either numbers (legacy) or strings (STR-XXXXXX format)
+    // Don't parseInt - this breaks string shop IDs like 'STR-D9D3C4'
+    return saved === 'all' ? 'all' : saved;
   });
   const [shopsSubmenuOpen, setShopsSubmenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -2309,14 +2313,38 @@ function SellerDashboard({ data }) {
       if (result.success) {
         setUserShops(result.shops);
         
-        // Set the first shop as default if none selected
-        if (result.shops.length > 0 && !currentShopId && !selectedShop) {
+        // Restore saved selection if it exists and is valid
+        const savedShop = localStorage.getItem('selectedShop');
+        const savedCurrentShop = localStorage.getItem('currentShopId');
+        
+        if (savedShop && savedShop !== 'null') {
+          // Verify the saved shop still exists
+          const shopExists = result.shops.some(s => String(s.id) === String(savedShop));
+          if (shopExists || savedShop === 'all') {
+            // Saved shop is valid, restore it to state
+            console.log('Restored saved shop selection:', savedShop);
+            setSelectedShop(savedShop);
+            if (savedShop !== 'all' && savedCurrentShop) {
+              setCurrentShopId(savedCurrentShop);
+            }
+            return;
+          } else {
+            // Saved shop doesn't exist anymore, clear it
+            console.log('Saved shop no longer exists, clearing:', savedShop);
+            localStorage.removeItem('selectedShop');
+            localStorage.removeItem('currentShopId');
+          }
+        }
+        
+        // Set the first shop as default only if nothing was saved
+        if (result.shops.length > 0 && !selectedShop && !savedShop) {
           const firstShopId = result.shops[0].id;
           setCurrentShopId(firstShopId);
           setSelectedShop(firstShopId);
           // Save to localStorage
           localStorage.setItem('selectedShop', firstShopId);
           localStorage.setItem('currentShopId', firstShopId);
+          console.log('Set first shop as default:', firstShopId);
         }
       } else {
         setShopsError(result.message || 'Failed to load shops');
@@ -2987,7 +3015,10 @@ function SellerDashboard({ data }) {
               <p>Your last login was on {formattedDate} at {formattedTime}.</p>
             )}
             
-            <button className="welcome-modal-button" onClick={() => setShowWelcomeModal(false)}>
+            <button className="welcome-modal-button" onClick={() => {
+              localStorage.setItem('hasSeenWelcomeModal', 'true');
+              setShowWelcomeModal(false);
+            }}>
               Continue
             </button>
           </div>
