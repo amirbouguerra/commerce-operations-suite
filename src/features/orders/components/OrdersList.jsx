@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { printBulkOrders } from '../utils';
 import '../styles/OrdersList.css';
 
 const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination, currentPage, itemsPerPage, onPageChange, onItemsPerPageChange }) => {
   const [selectedOrders, setSelectedOrders] = useState([]);
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
 
   const getStatusBadge = (status) => {
     const statusMap = {
@@ -63,6 +64,54 @@ const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination
     printBulkOrders(selectedOrdersData, shopData);
   };
 
+  const handleSort = (key) => {
+    let direction = 'asc';
+    if (sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const sortedOrders = useMemo(() => {
+    if (!sortConfig.key) return orders;
+
+    const sorted = [...orders].sort((a, b) => {
+      let aValue = a[sortConfig.key];
+      let bValue = b[sortConfig.key];
+
+      // Handle different data types
+      if (sortConfig.key === 'order_date') {
+        aValue = new Date(aValue);
+        bValue = new Date(bValue);
+      } else if (sortConfig.key === 'total_amount' || sortConfig.key === 'items_count') {
+        aValue = parseFloat(aValue || 0);
+        bValue = parseFloat(bValue || 0);
+      } else if (typeof aValue === 'string') {
+        aValue = aValue.toLowerCase();
+        bValue = bValue.toLowerCase();
+      }
+
+      if (aValue < bValue) {
+        return sortConfig.direction === 'asc' ? -1 : 1;
+      }
+      if (aValue > bValue) {
+        return sortConfig.direction === 'asc' ? 1 : -1;
+      }
+      return 0;
+    });
+
+    return sorted;
+  }, [orders, sortConfig]);
+
+  const getSortIcon = (columnKey) => {
+    if (sortConfig.key !== columnKey) {
+      return <i className="fa fa-sort sort-icon"></i>;
+    }
+    return sortConfig.direction === 'asc' 
+      ? <i className="fa fa-sort-asc sort-icon active"></i>
+      : <i className="fa fa-sort-desc sort-icon active"></i>;
+  };
+
   if (loading) {
     return (
       <div className="orders-loading">
@@ -95,17 +144,27 @@ const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination
                   onChange={toggleSelectAll}
                 />
               </th>
-              <th>Order #</th>
+              <th className="sortable" onClick={() => handleSort('order_number')}>
+                Order # {getSortIcon('order_number')}
+              </th>
               <th>Customer</th>
-              <th>Date</th>
-              <th>Items</th>
-              <th>Total</th>
-              <th>Status</th>
+              <th className="sortable" onClick={() => handleSort('order_date')}>
+                Date {getSortIcon('order_date')}
+              </th>
+              <th className="sortable" onClick={() => handleSort('items_count')}>
+                Items {getSortIcon('items_count')}
+              </th>
+              <th className="sortable" onClick={() => handleSort('total_amount')}>
+                Total {getSortIcon('total_amount')}
+              </th>
+              <th className="sortable" onClick={() => handleSort('status')}>
+                Status {getSortIcon('status')}
+              </th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {orders.map((order) => (
+            {sortedOrders.map((order) => (
               <tr key={order.id} className={selectedOrders.includes(order.id) ? 'selected' : ''}>
                 <td>
                   <input

@@ -32,6 +32,29 @@
   background: var(--background-secondary, #f5f5f5);
 }
 
+.orders-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.orders-table th.sortable:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.sort-icon {
+  margin-left: 6px;
+  opacity: 0.5;
+  font-size: 12px;
+  transition: opacity 0.2s ease;
+}
+
+.sort-icon.active {
+  opacity: 1;
+  color: var(--highlight-color);
+}
+
 .orders-table td {
   padding: 14px 12px;
   border-bottom: 1px solid var(--border-color);
