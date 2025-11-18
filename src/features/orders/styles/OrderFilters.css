@@ -1,9 +1,8 @@
 /* Order Filters - Matching Global Style */
 .order-filters-container {
   display: flex;
-  flex-direction: column;
   gap: 16px;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
 }
 
@@ -13,6 +12,7 @@
   gap: 16px;
   flex: 1;
   flex-wrap: wrap;
+  align-items: flex-end;
 }
 
 .filters-actions {
@@ -45,6 +45,7 @@
   color: var(--text-primary);
   transition: all 0.2s ease;
   height: 42px;
+  margin-bottom: 0px;
 }
 
 .filter-field input:focus,
