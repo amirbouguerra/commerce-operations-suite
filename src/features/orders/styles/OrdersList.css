@@ -271,6 +271,33 @@
   background: #096dd9;
 }
 
+.btn-bulk.btn-csv {
+  background: #28a745;
+  color: white;
+}
+
+.btn-bulk.btn-csv:hover {
+  background: #218838;
+}
+
+.btn-bulk.btn-facebook {
+  background: #1877f2;
+  color: white;
+}
+
+.btn-bulk.btn-facebook:hover {
+  background: #0d68d4;
+}
+
+.btn-bulk.btn-pdf {
+  background: #dc3545;
+  color: white;
+}
+
+.btn-bulk.btn-pdf:hover {
+  background: #c82333;
+}
+
 .btn-bulk.btn-confirm {
   background: #52c41a;
   color: white;

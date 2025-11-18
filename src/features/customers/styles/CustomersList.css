@@ -1,0 +1,405 @@
+/**
+ * CustomersList Styles
+ * Styling for customers list with selection and export functionality
+ */
+
+.customers-container {
+  padding: 20px;
+  background: var(--background-primary, #ffffff);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Header */
+.customers-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 2px solid var(--border-color, #e0e0e0);
+}
+
+.header-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.header-title h2 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--text-primary, #333);
+}
+
+.customers-count {
+  font-size: 14px;
+  color: var(--text-secondary, #666);
+  padding: 4px 12px;
+  background: var(--background-secondary, #f8f9fa);
+  border-radius: 12px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-refresh {
+  padding: 8px 16px;
+  background: var(--primary-color, #007bff);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-refresh:hover {
+  background: var(--primary-hover, #0056b3);
+  transform: translateY(-1px);
+}
+
+.btn-refresh:active {
+  transform: translateY(0);
+}
+
+/* Bulk Actions Bar */
+.bulk-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 8px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.bulk-actions-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.selection-count {
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.btn-clear-selection {
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-clear-selection:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.bulk-actions-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-export {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: white;
+}
+
+.btn-export:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-csv {
+  background: #28a745;
+}
+
+.btn-csv:hover:not(:disabled) {
+  background: #218838;
+  transform: translateY(-1px);
+}
+
+.btn-facebook {
+  background: #1877f2;
+}
+
+.btn-facebook:hover:not(:disabled) {
+  background: #0d68d4;
+  transform: translateY(-1px);
+}
+
+.btn-print {
+  background: #6c757d;
+}
+
+.btn-print:hover:not(:disabled) {
+  background: #5a6268;
+  transform: translateY(-1px);
+}
+
+.btn-pdf {
+  background: #dc3545;
+}
+
+.btn-pdf:hover:not(:disabled) {
+  background: #c82333;
+  transform: translateY(-1px);
+}
+
+/* Table Container */
+.table-container {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #e0e0e0);
+}
+
+/* Customers Table */
+.customers-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--background-primary, #ffffff);
+}
+
+.customers-table thead {
+  background: var(--table-header-bg, #f8f9fa);
+  border-bottom: 2px solid var(--border-color, #dee2e6);
+}
+
+.customers-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-primary, #333);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.customers-table tbody tr {
+  border-bottom: 1px solid var(--border-color, #e0e0e0);
+  transition: background 0.2s ease;
+}
+
+.customers-table tbody tr:hover {
+  background: var(--hover-bg, #f8f9fa);
+}
+
+.customers-table tbody tr.selected {
+  background: var(--selected-bg, #e7f3ff);
+}
+
+.customers-table tbody tr.selected:hover {
+  background: var(--selected-hover-bg, #d0e8ff);
+}
+
+.customers-table td {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--text-primary, #333);
+}
+
+/* Column Sizes */
+.col-checkbox {
+  width: 40px;
+  text-align: center;
+}
+
+.col-id {
+  width: 60px;
+  font-weight: 600;
+  color: var(--text-secondary, #666);
+}
+
+.col-name {
+  min-width: 200px;
+}
+
+.col-email {
+  min-width: 200px;
+}
+
+.col-phone {
+  min-width: 140px;
+}
+
+.col-location {
+  min-width: 180px;
+}
+
+.col-status {
+  width: 100px;
+}
+
+.col-date {
+  width: 140px;
+}
+
+/* Customer Name */
+.customer-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name-primary {
+  font-weight: 600;
+  color: var(--text-primary, #333);
+}
+
+.name-secondary {
+  font-size: 12px;
+  color: var(--text-secondary, #666);
+}
+
+/* Status Badge */
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.status-active {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-blocked {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+/* Checkbox Styling */
+.customers-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--primary-color, #007bff);
+}
+
+/* Loading State */
+.loading-state,
+.error-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.loading-state i,
+.error-state i,
+.empty-state i {
+  font-size: 48px;
+  color: var(--text-secondary, #666);
+  margin-bottom: 16px;
+}
+
+.loading-state p,
+.error-state p {
+  font-size: 16px;
+  color: var(--text-secondary, #666);
+  margin: 0;
+}
+
+.empty-state h3 {
+  font-size: 20px;
+  margin: 0 0 8px 0;
+  color: var(--text-primary, #333);
+}
+
+.empty-state p {
+  font-size: 14px;
+  color: var(--text-secondary, #666);
+  margin: 0;
+}
+
+.btn-retry {
+  margin-top: 16px;
+  padding: 10px 20px;
+  background: var(--primary-color, #007bff);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-retry:hover {
+  background: var(--primary-hover, #0056b3);
+  transform: translateY(-1px);
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .bulk-actions {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .bulk-actions-info {
+    justify-content: space-between;
+  }
+
+  .bulk-actions-buttons {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 768px) {
+  .customers-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .header-title {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bulk-actions-buttons {
+    flex-direction: column;
+  }
+
+  .btn-export {
+    width: 100%;
+    justify-content: center;
+  }
+}

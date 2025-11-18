@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { printBulkOrders } from '../utils';
+import { exportCustomersCSV, exportFacebookCSV, exportCustomersPDF } from '../../customers/utils';
 import '../styles/OrdersList.css';
 
 const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination, currentPage, itemsPerPage, onPageChange, onItemsPerPageChange }) => {
@@ -62,6 +63,102 @@ const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination
     const shopDataStr = localStorage.getItem('currentShopData');
     const shopData = shopDataStr ? JSON.parse(shopDataStr) : null;
     printBulkOrders(selectedOrdersData, shopData);
+  };
+
+  const handleExportCustomersCSV = () => {
+    const selectedOrdersData = orders.filter(order => selectedOrders.includes(order.id));
+    
+    // Extract unique customers from selected orders
+    const customersMap = new Map();
+    selectedOrdersData.forEach(order => {
+      if (!customersMap.has(order.customer_id)) {
+        customersMap.set(order.customer_id, {
+          id: order.customer_id,
+          name: order.customer_name,
+          first_name: order.first_name || '',
+          last_name: order.last_name || '',
+          email: order.customer_email || '',
+          phone: order.customer_phone || '',
+          date_of_birth: order.date_of_birth || '',
+          gender: order.gender || '',
+          city: order.city || '',
+          state: order.state || '',
+          country: order.country || '',
+          postal_code: order.postal_code || '',
+          status: 'active',
+          created_at: order.order_date
+        });
+      }
+    });
+    
+    const customers = Array.from(customersMap.values());
+    const shopDataStr = localStorage.getItem('currentShopData');
+    const shopData = shopDataStr ? JSON.parse(shopDataStr) : null;
+    exportCustomersCSV(customers, shopData);
+  };
+
+  const handleExportFacebookCSV = async () => {
+    const selectedOrdersData = orders.filter(order => selectedOrders.includes(order.id));
+    
+    // Extract unique customers from selected orders
+    const customersMap = new Map();
+    selectedOrdersData.forEach(order => {
+      if (!customersMap.has(order.customer_id)) {
+        customersMap.set(order.customer_id, {
+          id: order.customer_id,
+          name: order.customer_name,
+          first_name: order.first_name || '',
+          last_name: order.last_name || '',
+          email: order.customer_email || '',
+          phone: order.customer_phone || '',
+          date_of_birth: order.date_of_birth || '',
+          gender: order.gender || '',
+          city: order.city || '',
+          state: order.state || '',
+          country: order.country || '',
+          postal_code: order.postal_code || '',
+          status: 'active',
+          created_at: order.order_date
+        });
+      }
+    });
+    
+    const customers = Array.from(customersMap.values());
+    const shopDataStr = localStorage.getItem('currentShopData');
+    const shopData = shopDataStr ? JSON.parse(shopDataStr) : null;
+    await exportFacebookCSV(customers, shopData, { hashData: true });
+  };
+
+  const handleExportCustomersPDF = () => {
+    const selectedOrdersData = orders.filter(order => selectedOrders.includes(order.id));
+    
+    // Extract unique customers from selected orders
+    const customersMap = new Map();
+    selectedOrdersData.forEach(order => {
+      if (!customersMap.has(order.customer_id)) {
+        customersMap.set(order.customer_id, {
+          id: order.customer_id,
+          name: order.customer_name,
+          first_name: order.first_name || '',
+          last_name: order.last_name || '',
+          email: order.customer_email || '',
+          phone: order.customer_phone || '',
+          date_of_birth: order.date_of_birth || '',
+          gender: order.gender || '',
+          city: order.city || '',
+          state: order.state || '',
+          country: order.country || '',
+          postal_code: order.postal_code || '',
+          status: 'active',
+          created_at: order.order_date
+        });
+      }
+    });
+    
+    const customers = Array.from(customersMap.values());
+    const shopDataStr = localStorage.getItem('currentShopData');
+    const shopData = shopDataStr ? JSON.parse(shopDataStr) : null;
+    exportCustomersPDF(customers, shopData);
   };
 
   const handleSort = (key) => {
@@ -281,9 +378,20 @@ const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination
           <span className="bulk-actions-info">
             {selectedOrders.length} order(s) selected
           </span>
-          <button className="btn-bulk btn-print" onClick={handleBulkPrint}>
-            <i className="fa fa-print"></i> Print Selected
-          </button>
+          <div className="bulk-actions-buttons">
+            <button className="btn-bulk btn-print" onClick={handleBulkPrint}>
+              <i className="fa fa-print"></i> Print Orders
+            </button>
+            <button className="btn-bulk btn-csv" onClick={handleExportCustomersCSV}>
+              <i className="fa fa-file-excel-o"></i> Export Customers CSV
+            </button>
+            <button className="btn-bulk btn-facebook" onClick={handleExportFacebookCSV}>
+              <i className="fa fa-facebook"></i> Facebook CSV
+            </button>
+            <button className="btn-bulk btn-pdf" onClick={handleExportCustomersPDF}>
+              <i className="fa fa-file-pdf-o"></i> Customers PDF
+            </button>
+          </div>
         </div>
       )}
     </div>

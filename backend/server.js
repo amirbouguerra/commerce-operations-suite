@@ -176,6 +176,10 @@ app.use('/api/shopify', shopifyRoutes);
 const ordersRoutes = require('./routes/orders');
 app.use('/api/orders', ordersRoutes);
 
+// Import Customers routes
+const customersRoutes = require('./routes/customers');
+app.use('/api/customers', customersRoutes);
+
 // ===== LOCATION ENDPOINTS =====
 
 // Get all active countries

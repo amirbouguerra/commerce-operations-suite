@@ -100,6 +100,8 @@ router.get('/', authenticateToken, async (req, res) => {
         c.last_name,
         c.email as customer_email,
         c.phone as customer_phone,
+        c.gender,
+        c.date_of_birth,
         ca.address_line1,
         ca.address_line2,
         ca.city,
