@@ -18,15 +18,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
   const clientIP = req.ip || req.connection.remoteAddress;
   const authHeader = req.headers.authorization;
 
-  console.log(`\n📥 Incoming webhook: ${webhook_slug}`);
-  console.log(`   IP: ${clientIP}`);
-  console.log(`   Payload size: ${JSON.stringify(payload).length} bytes`);
-  console.log(`   Headers:`, {
-    'x-shopify-topic': req.headers['x-shopify-topic'],
-    'x-shopify-hmac-sha256': req.headers['x-shopify-hmac-sha256'],
-    'authorization': req.headers.authorization ? 'Present' : 'None'
-  });
-
   try {
     // Find webhook by slug
     const [webhooks] = await req.sellerPool.query(
@@ -44,7 +35,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     );
 
     if (webhooks.length === 0) {
-      console.log(`   ❌ Webhook not found`);
       return res.status(404).json({ error: 'Webhook not found' });
     }
 
@@ -52,8 +42,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
 
     // Check if webhook is active
     if (!webhook.is_active) {
-      console.log(`   ⚠️  Webhook is inactive`);
-      
       // Log security event
       await req.sellerPool.query(
         `INSERT INTO webhook_security_logs (
@@ -76,8 +64,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       const allowedIPs = webhook.allowed_ips.split(',').map(ip => ip.trim()).filter(ip => ip);
       
       if (allowedIPs.length > 0 && !allowedIPs.includes(clientIP)) {
-        console.log(`   ⚠️  IP ${clientIP} not in whitelist: ${allowedIPs.join(', ')}`);
-        
         // Log security event
         await req.sellerPool.query(
           `INSERT INTO webhook_security_logs (
@@ -104,8 +90,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     if (authHeader) {
       const token = authHeader.replace('Bearer ', '');
       if (token !== webhook.auth_secret) {
-        console.log(`   ⚠️  Invalid authentication token`);
-        
         // Log security event
         await req.sellerPool.query(
           `INSERT INTO webhook_security_logs (
@@ -149,18 +133,18 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       eventType = 'unknown';
     }
     
+    console.log(`📥 ${eventType}`);
+    
     let allowedEvents = [];
     try {
       if (webhook.events) {
         allowedEvents = JSON.parse(webhook.events);
       }
     } catch (e) {
-      console.log(`   ⚠️  Failed to parse allowed events`);
+      // Failed to parse allowed events
     }
 
     if (allowedEvents.length > 0 && !allowedEvents.includes(eventType)) {
-      console.log(`   ⚠️  Event type "${eventType}" not in allowed list: ${allowedEvents.join(', ')}`);
-      
       // Log but don't reject - log as warning
       await req.sellerPool.query(
         `INSERT INTO webhook_event_logs (
@@ -194,9 +178,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       });
     }
 
-    // Process the payload
-    console.log(`   ✅ Processing payload (event: ${eventType})`);
-    
     const processingTime = Date.now() - startTime;
 
     // Log successful event
@@ -241,11 +222,173 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     //   [webhook.id]
     // );
 
+    // Process products.update to sync product data and inventory_item_id
+    if (eventType === 'products.update' && payload.variants && Array.isArray(payload.variants)) {
+      // Update product-level data (title, description, status, etc.)
+      if (payload.id && payload.title) {
+        try {
+          // Find product by Shopify product ID or by SKU from first variant
+          const firstVariant = payload.variants[0];
+          
+          const [products] = await req.sellerPool.query(
+            `SELECT p.id, p.shop_id, p.name
+             FROM products p
+             INNER JOIN shops s ON p.shop_id = s.id
+             WHERE (p.shopify_product_id = ? OR (p.sku = ? AND ? IS NOT NULL)) 
+             AND s.seller_id = ?
+             LIMIT 1`,
+            [payload.id, firstVariant?.sku, firstVariant?.sku, webhook.created_by]
+          );
+
+          if (products && products.length > 0) {
+            const product = products[0];
+            
+            // Prepare update data
+            const updateFields = [];
+            const updateValues = [];
+
+            // Update title (name)
+            if (payload.title && payload.title !== product.name) {
+              updateFields.push('name = ?');
+              updateValues.push(payload.title);
+            }
+
+            // Update description (body_html)
+            if (payload.body_html !== undefined) {
+              updateFields.push('description = ?');
+              updateValues.push(payload.body_html || '');
+            }
+
+            // Update shopify_product_id
+            updateFields.push('shopify_product_id = ?');
+            updateValues.push(payload.id);
+
+            // Update status based on Shopify status
+            if (payload.status) {
+              const statusMap = {
+                'active': 'active',
+                'draft': 'inactive',
+                'archived': 'inactive'
+              };
+              updateFields.push('status = ?');
+              updateValues.push(statusMap[payload.status] || 'active');
+            }
+
+            if (updateFields.length > 0) {
+              updateValues.push(product.id);
+              await req.sellerPool.query(
+                `UPDATE products SET ${updateFields.join(', ')} WHERE id = ?`,
+                updateValues
+              );
+              console.log(`✅ Product: ${payload.title}`);
+              
+              // Broadcast product update via WebSocket
+              if (req.wss) {
+                req.wss.broadcastToChannel(`inventory:${product.shop_id}`, {
+                  type: 'product_updated',
+                  timestamp: new Date().toISOString(),
+                  data: {
+                    productId: product.id,
+                    shopId: product.shop_id,
+                    title: payload.title,
+                    status: payload.status,
+                    source: 'products_update_webhook'
+                  }
+                });
+              }
+            }
+          }
+        } catch (productUpdateError) {
+          console.error(`❌ Error updating product:`, productUpdateError.message);
+        }
+      }
+      
+      // Update variant-level data (SKU, price, inventory_item_id)
+      for (const variant of payload.variants) {
+        if (variant.sku && variant.inventory_item_id) {
+          try {
+            // Find product by SKU in the webhook creator's shops
+            const [products] = await req.sellerPool.query(
+              `SELECT p.id, p.shop_id, p.name, p.shopify_inventory_item_id, p.selling_price
+               FROM products p
+               INNER JOIN shops s ON p.shop_id = s.id
+               WHERE p.sku = ? AND s.seller_id = ?
+               LIMIT 1`,
+              [variant.sku, webhook.created_by]
+            );
+
+            if (products && products.length > 0) {
+              const product = products[0];
+              
+              // Prepare variant update
+              const variantUpdateFields = [];
+              const variantUpdateValues = [];
+
+              // Update shopify_inventory_item_id if not set or different
+              if (product.shopify_inventory_item_id !== variant.inventory_item_id) {
+                variantUpdateFields.push('shopify_inventory_item_id = ?');
+                variantUpdateValues.push(variant.inventory_item_id);
+              }
+
+              // Update selling price if changed
+              if (variant.price && parseFloat(variant.price) !== parseFloat(product.selling_price || 0)) {
+                variantUpdateFields.push('selling_price = ?');
+                variantUpdateValues.push(parseFloat(variant.price));
+              }
+
+              // Execute variant updates
+              if (variantUpdateFields.length > 0) {
+                variantUpdateValues.push(product.id);
+                await req.sellerPool.query(
+                  `UPDATE products SET ${variantUpdateFields.join(', ')} WHERE id = ?`,
+                  variantUpdateValues
+                );
+              }
+
+              // Also update inventory if quantity is present
+              if (variant.inventory_quantity !== undefined) {
+                const [existing] = await req.sellerPool.query(
+                  'SELECT id FROM inventory WHERE product_id = ? AND shop_id = ?',
+                  [product.id, product.shop_id]
+                );
+
+                if (existing && existing.length > 0) {
+                  await req.sellerPool.query(
+                    'UPDATE inventory SET quantity = ? WHERE product_id = ? AND shop_id = ?',
+                    [variant.inventory_quantity, product.id, product.shop_id]
+                  );
+                } else {
+                  await req.sellerPool.query(
+                    'INSERT INTO inventory (product_id, shop_id, quantity, low_stock_threshold) VALUES (?, ?, ?, 5)',
+                    [product.id, product.shop_id, variant.inventory_quantity]
+                  );
+                }
+
+                // Broadcast real-time update via WebSocket
+                if (req.wss) {
+                  req.wss.broadcastToChannel(`inventory:${product.shop_id}`, {
+                    type: 'inventory_updated',
+                    timestamp: new Date().toISOString(),
+                    data: {
+                      productId: product.id,
+                      shopId: product.shop_id,
+                      quantity: variant.inventory_quantity,
+                      source: 'products_update_webhook'
+                    }
+                  });
+                  console.log(`✅ Inventory: ${product.name} (${variant.inventory_quantity})`);
+                }
+              }
+            }
+          } catch (syncError) {
+            console.error(`❌ Error syncing variant:`, syncError.message);
+          }
+        }
+      }
+    }
+
     // Process inventory updates if event type is inventory.sync
     if (eventType === 'inventory.sync' && payload.inventory_item_id && payload.available !== undefined) {
-      console.log('🔄 Processing inventory update from webhook...');
-      console.log('📦 Full webhook payload:', JSON.stringify(payload, null, 2));
-      
       const inventoryItemId = payload.inventory_item_id;
       const availableQuantity = payload.available;
 
@@ -262,9 +405,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
 
         // If not found by inventory_item_id, try to fetch from Shopify API to get SKU
         if (!products || products.length === 0) {
-          console.log(`⚠️ Product not found by inventory_item_id: ${inventoryItemId}`);
-          console.log(`🔍 Attempting to fetch SKU from Shopify API...`);
-          
           // Get Shopify connection for this webhook's creator
           const [connections] = await req.sellerPool.query(
             `SELECT sc.store_url, sc.access_token, sc.shop_id
@@ -295,11 +435,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
                 const data = await response.json();
                 const sku = data.inventory_item?.sku;
                 
-                console.log('📦 Shopify API response:', JSON.stringify(data, null, 2));
-                
                 if (sku) {
-                  console.log(`✅ Found SKU from Shopify: ${sku}`);
-                  
                   // Find product by SKU
                   [products] = await req.sellerPool.query(
                     `SELECT p.id as product_id, p.shop_id, p.name, p.fulfillment_type, p.sku
@@ -311,23 +447,20 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
                   );
 
                   if (products && products.length > 0) {
-                    console.log(`✅ Product matched by SKU: ${products[0].name}`);
-                    
                     // Save inventory_item_id for future webhooks
                     await req.sellerPool.query(
                       'UPDATE products SET shopify_inventory_item_id = ? WHERE id = ?',
                       [inventoryItemId, products[0].product_id]
                     );
-                    console.log(`✅ Saved inventory_item_id for future webhooks`);
                   }
                 } else {
-                  console.log(`⚠️ No SKU found in Shopify inventory item`);
+                  // No SKU found in Shopify inventory item
                 }
               } else {
-                console.log(`❌ Failed to fetch from Shopify API: ${response.status}`);
+                // Failed to fetch from Shopify API
               }
             } catch (fetchError) {
-              console.error('❌ Error fetching from Shopify:', fetchError.message);
+              // Error fetching from Shopify
             }
           } else {
             console.log(`⚠️ No Shopify connection found for webhook creator`);
@@ -339,10 +472,8 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
           
           // Only update inventory for self-managed products
           if (product.fulfillment_type === 'platform_warehouse') {
-            console.log(`⚠️ Skipping inventory update for product ${product.product_id} - warehouse fulfillment`);
+            // Skip warehouse fulfillment
           } else {
-            console.log(`✅ Product found: ${product.name} (${product.product_id})`);
-            
             // Check if inventory record exists
             const [existing] = await req.sellerPool.query(
               'SELECT id FROM inventory WHERE product_id = ? AND shop_id = ?',
@@ -355,15 +486,15 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
                 'UPDATE inventory SET quantity = ? WHERE product_id = ? AND shop_id = ?',
                 [availableQuantity, product.product_id, product.shop_id]
               );
-              console.log(`✅ Updated inventory for product ${product.product_id}: ${availableQuantity}`);
             } else {
               // Insert new inventory record
               await req.sellerPool.query(
                 'INSERT INTO inventory (product_id, shop_id, quantity, low_stock_threshold) VALUES (?, ?, ?, 5)',
                 [product.product_id, product.shop_id, availableQuantity]
               );
-              console.log(`✅ Created inventory for product ${product.product_id}: ${availableQuantity}`);
             }
+
+            console.log(`✅ Inventory: ${product.name} (${availableQuantity})`);
 
             // Log inventory transaction
             await req.sellerPool.query(
@@ -385,20 +516,15 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
                   source: 'generic_webhook'
                 }
               });
-              console.log(`📡 Broadcasted inventory update to channel: inventory:${product.shop_id}`);
             }
           }
-        } else {
-          console.log(`⚠️ No product found with inventory_item_id: ${inventoryItemId}`);
-          console.log(`💡 Product needs to be synced from Shopify first`);
         }
       } catch (invError) {
-        console.error('❌ Error processing inventory update:', invError);
-        // Don't fail the webhook - we already logged it as processed
+        console.error(`❌ Error processing inventory:`, invError.message);
       }
     }
 
-    console.log(`   ✅ Processed successfully in ${processingTime}ms`);
+    console.log(`✅ ${processingTime}ms`);
 
     res.status(200).json({ 
       success: true,
@@ -409,7 +535,7 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     });
 
   } catch (error) {
-    console.error(`   ❌ Error processing webhook:`, error);
+    console.error(`❌ Webhook error:`, error.message);
     
     const processingTime = Date.now() - startTime;
 

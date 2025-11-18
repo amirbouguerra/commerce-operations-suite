@@ -1414,6 +1414,32 @@ function SellerDashboard({ data }) {
             return updated;
           });
         }
+        
+        // Handle product data updates (title, price, status, etc.)
+        if (message.type === 'product_updated') {
+          const { productId, title, status, shopId } = message.data;
+          
+          // Update products list in real-time - update the state immediately
+          setProducts(prevProducts => {
+            const updated = prevProducts.map(product => {
+              if (product.id === productId) {
+                return { 
+                  ...product, 
+                  name: title || product.name,
+                  status: status || product.status
+                };
+              }
+              return product;
+            });
+            return updated;
+          });
+          
+          // Refetch full product data to get ALL fields (price, description, etc.)
+          // Do this after a short delay to ensure DB is updated
+          setTimeout(() => {
+            setRefreshTrigger(prev => prev + 1);
+          }, 500);
+        }
       } catch (error) {
         console.error('Error processing WebSocket message:', error);
       }
