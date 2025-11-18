@@ -4,4 +4,5 @@
  */
 
 export { printOrder, downloadOrderPDF, generateOrderPrintHTML } from './printOrder';
+export { printBulkOrders, generateBulkOrdersPrintHTML } from './printBulkOrders';
 export { printConfig, updatePrintConfig, getCompanyInfo, getPrintSettings } from './printConfig';

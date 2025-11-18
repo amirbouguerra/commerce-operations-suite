@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { printBulkOrders } from '../utils';
 import '../styles/OrdersList.css';
 
 const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination, currentPage, itemsPerPage, onPageChange, onItemsPerPageChange }) => {
@@ -53,6 +54,13 @@ const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination
     } else {
       setSelectedOrders(orders.map(o => o.id));
     }
+  };
+
+  const handleBulkPrint = () => {
+    const selectedOrdersData = orders.filter(order => selectedOrders.includes(order.id));
+    const shopDataStr = localStorage.getItem('currentShopData');
+    const shopData = shopDataStr ? JSON.parse(shopDataStr) : null;
+    printBulkOrders(selectedOrdersData, shopData);
   };
 
   if (loading) {
@@ -211,14 +219,11 @@ const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination
 
       {selectedOrders.length > 0 && (
         <div className="bulk-actions">
-          <span className="selected-count">
+          <span className="bulk-actions-info">
             {selectedOrders.length} order(s) selected
           </span>
-          <button className="btn-bulk btn-confirm">
-            <i className="fa fa-check"></i> Confirm Selected
-          </button>
-          <button className="btn-bulk btn-cancel">
-            <i className="fa fa-times"></i> Cancel Selected
+          <button className="btn-bulk btn-print" onClick={handleBulkPrint}>
+            <i className="fa fa-print"></i> Print Selected
           </button>
         </div>
       )}

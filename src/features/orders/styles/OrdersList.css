@@ -221,6 +221,51 @@
   font-size: 14px;
 }
 
+.btn-bulk {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+}
+
+.btn-bulk i {
+  font-size: 12px;
+}
+
+.btn-bulk.btn-print {
+  background: #1890ff;
+  color: white;
+}
+
+.btn-bulk.btn-print:hover {
+  background: #096dd9;
+}
+
+.btn-bulk.btn-confirm {
+  background: #52c41a;
+  color: white;
+}
+
+.btn-bulk.btn-confirm:hover {
+  background: #389e0d;
+}
+
+.btn-bulk.btn-cancel {
+  background: #f5222d;
+  color: white;
+}
+
+.btn-bulk.btn-cancel:hover {
+  background: #cf1322;
+}
+
 .bulk-actions-buttons {
   display: flex;
   gap: 8px;
