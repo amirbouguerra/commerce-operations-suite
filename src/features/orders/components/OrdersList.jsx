@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import '../styles/OrdersList.css';
 
-const OrdersList = ({ orders, loading, onStatusChange, onViewDetails }) => {
+const OrdersList = ({ orders, loading, onStatusChange, onViewDetails, pagination, currentPage, itemsPerPage, onPageChange, onItemsPerPageChange }) => {
   const [selectedOrders, setSelectedOrders] = useState([]);
 
   const getStatusBadge = (status) => {
@@ -145,6 +145,69 @@ const OrdersList = ({ orders, loading, onStatusChange, onViewDetails }) => {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Controls */}
+      {pagination && pagination.total > 0 && (
+        <div className="pagination-container">
+          <div className="pagination-info">
+            <span>
+              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, pagination.total)} of {pagination.total} orders
+            </span>
+          </div>
+
+          <div className="pagination-controls">
+            <div className="items-per-page">
+              <label>Orders per page:</label>
+              <select 
+                value={itemsPerPage} 
+                onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
+                className="per-page-select"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+
+            <div className="page-navigation">
+              <button 
+                className="btn-page" 
+                onClick={() => onPageChange(1)}
+                disabled={currentPage === 1}
+              >
+                <i className="fa fa-angle-double-left"></i>
+              </button>
+              <button 
+                className="btn-page" 
+                onClick={() => onPageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                <i className="fa fa-angle-left"></i>
+              </button>
+              
+              <span className="page-numbers">
+                Page {currentPage} of {pagination.pages}
+              </span>
+
+              <button 
+                className="btn-page" 
+                onClick={() => onPageChange(currentPage + 1)}
+                disabled={currentPage === pagination.pages}
+              >
+                <i className="fa fa-angle-right"></i>
+              </button>
+              <button 
+                className="btn-page" 
+                onClick={() => onPageChange(pagination.pages)}
+                disabled={currentPage === pagination.pages}
+              >
+                <i className="fa fa-angle-double-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selectedOrders.length > 0 && (
         <div className="bulk-actions">

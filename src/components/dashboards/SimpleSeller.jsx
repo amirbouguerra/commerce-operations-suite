@@ -541,8 +541,14 @@ function SellerDashboard({ data }) {
     localStorage.setItem('selectedShop', shopId);
     if (newCurrentShopId) {
       localStorage.setItem('currentShopId', newCurrentShopId);
+      // Also save the shop data for printing invoices
+      const shop = userShops.find(s => s.id === shopId);
+      if (shop) {
+        localStorage.setItem('currentShopData', JSON.stringify(shop));
+      }
     } else {
       localStorage.removeItem('currentShopId');
+      localStorage.removeItem('currentShopData');
     }
     
     console.log(`Shop changed to ${shopId}`);
@@ -2429,6 +2435,11 @@ function SellerDashboard({ data }) {
             setSelectedShop(savedShop);
             if (savedShop !== 'all' && savedCurrentShop) {
               setCurrentShopId(savedCurrentShop);
+              // Save shop data for printing
+              const shop = result.shops.find(s => s.id === savedCurrentShop);
+              if (shop) {
+                localStorage.setItem('currentShopData', JSON.stringify(shop));
+              }
             }
             return;
           } else {
@@ -2447,6 +2458,7 @@ function SellerDashboard({ data }) {
           // Save to localStorage
           localStorage.setItem('selectedShop', firstShopId);
           localStorage.setItem('currentShopId', firstShopId);
+          localStorage.setItem('currentShopData', JSON.stringify(result.shops[0]));
           console.log('Set first shop as default:', firstShopId);
         }
       } else {

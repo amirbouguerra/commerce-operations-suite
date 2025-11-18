@@ -1,8 +1,16 @@
 import React from 'react';
 import '../styles/OrderDetails.css';
+import { printOrder } from '../utils';
 
 const OrderDetails = ({ order, onClose, onStatusChange }) => {
   if (!order) return null;
+
+  const handlePrint = () => {
+    // Get shop data from localStorage - it's already there!
+    const shopDataStr = localStorage.getItem('currentShopData');
+    const shopData = shopDataStr ? JSON.parse(shopDataStr) : null;
+    printOrder(order, shopData);
+  };
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -32,9 +40,9 @@ const OrderDetails = ({ order, onClose, onStatusChange }) => {
   };
 
   return (
-    <div className="order-details-modal">
+    <>
       <div className="modal-overlay" onClick={onClose}></div>
-      <div className="modal-content">
+      <div className="order-details-modal">
         <div className="modal-header">
           <h2>
             <i className="fa fa-file-text-o"></i> Order Details
@@ -112,10 +120,17 @@ const OrderDetails = ({ order, onClose, onStatusChange }) => {
                     <td>{item.product_name}</td>
                     <td>{item.sku || 'N/A'}</td>
                     <td>{item.quantity}</td>
-                    <td>{formatCurrency(item.price)}</td>
-                    <td>{formatCurrency(item.quantity * item.price)}</td>
+                    <td>{formatCurrency(item.unit_price || item.price || 0)}</td>
+                    <td>{formatCurrency((item.quantity || 0) * (item.unit_price || item.price || 0))}</td>
                   </tr>
                 ))}
+                {(!order.items || order.items.length === 0) && (
+                  <tr>
+                    <td colSpan="5" style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>
+                      No items found for this order
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -146,37 +161,18 @@ const OrderDetails = ({ order, onClose, onStatusChange }) => {
               <p className="order-notes">{order.notes}</p>
             </div>
           )}
-
-          {/* Status Update */}
-          <div className="order-section">
-            <h4><i className="fa fa-exchange"></i> Change Order Status</h4>
-            <div className="status-actions">
-              <select
-                className="status-select"
-                defaultValue={order.status}
-                onChange={(e) => onStatusChange(order.id, e.target.value)}
-              >
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="shipped">Shipped</option>
-                <option value="delivered">Delivered</option>
-                <option value="cancelled">Cancelled</option>
-                <option value="returned">Returned</option>
-              </select>
-            </div>
-          </div>
         </div>
 
         <div className="modal-footer">
           <button className="btn-secondary" onClick={onClose}>
             Close
           </button>
-          <button className="btn-primary">
+          <button className="btn-primary" onClick={handlePrint}>
             <i className="fa fa-print"></i> Print Order
           </button>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

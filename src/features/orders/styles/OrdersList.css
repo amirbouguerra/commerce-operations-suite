@@ -8,46 +8,64 @@
 
 .orders-table-wrapper {
   overflow-x: auto;
+  width: 100%;
 }
 
 .orders-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .orders-table thead {
   background: var(--table-header-bg);
-  border-bottom: 1px solid var(--border-color);
 }
 
 .orders-table th {
-  padding: 12px;
+  padding: 14px 12px;
   text-align: left;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
   font-size: 13px;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--border-color);
+  background: var(--background-secondary, #f5f5f5);
 }
 
 .orders-table td {
-  padding: 12px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--border-color);
   color: var(--text-primary);
   font-size: 14px;
+  background: var(--container-bg);
+  vertical-align: middle;
 }
 
 .orders-table tbody tr {
-  transition: background-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .orders-table tbody tr:hover {
-  background-color: var(--background-secondary);
+  background-color: var(--hover-bg);
 }
 
-.orders-table tbody tr.selected {
+.orders-table tbody tr:hover td {
+  background-color: var(--hover-bg);
+}
+
+.orders-table tbody tr.selected td {
   background-color: var(--info-bg);
 }
 
-/* Table cells */
+.orders-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Table cells - Remove display flex from regular cells */
+.orders-table td {
+  display: table-cell;
+}
+
 .order-customer {
   display: flex;
   flex-direction: column;
@@ -67,6 +85,13 @@
 .order-number {
   font-weight: 500;
   color: var(--highlight-color);
+  white-space: nowrap;
+}
+
+.order-date {
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: 14px;
 }
 
 .shopify-badge {
@@ -136,6 +161,25 @@
   gap: 6px;
 }
 
+.btn-icon {
+  width: auto !important;
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: transparent;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.btn-icon:hover {
+  background: var(--highlight-color);
+  color: white;
+  border-color: var(--highlight-color);
+}
+
 .action-btn {
   padding: 6px 12px;
   border: 1px solid var(--border-color);
@@ -150,6 +194,8 @@
   white-space: nowrap;
   background: transparent;
   color: var(--text-primary);
+  width: auto;
+  flex-shrink: 0;
 }
 
 .action-btn:hover {
@@ -296,4 +342,103 @@ input[type="checkbox"] {
   .bulk-btn {
     flex: 1;
   }
+}
+
+/* Pagination Styles */
+.pagination-container {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-color);
+  background: var(--container-bg);
+}
+
+.pagination-info {
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.pagination-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.items-per-page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.items-per-page label {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.per-page-select {
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--container-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0;
+}
+
+.per-page-select:hover {
+  border-color: var(--primary-color);
+}
+
+.per-page-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb, 24, 144, 255), 0.1);
+}
+
+.page-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.btn-page {
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--container-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  white-space: nowrap;
+}
+
+.btn-page:hover:not(:disabled) {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.btn-page:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-numbers {
+  padding: 0 12px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
 }

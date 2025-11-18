@@ -172,6 +172,10 @@ app.use((req, res, next) => {
 const shopifyRoutes = require('./routes/shopify');
 app.use('/api/shopify', shopifyRoutes);
 
+// Import Orders routes
+const ordersRoutes = require('./routes/orders');
+app.use('/api/orders', ordersRoutes);
+
 // ===== LOCATION ENDPOINTS =====
 
 // Get all active countries
@@ -1592,6 +1596,46 @@ app.get('/api/shops', authenticateToken, async (req, res) => {
     );
   } catch (error) {
     console.error('Get shops error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// Get a specific shop by ID
+app.get('/api/shops/:id', authenticateToken, async (req, res) => {
+  try {
+    const shopId = req.params.id;
+    
+    const db = mysql.createConnection(dbConfig);
+    
+    db.query(
+      'SELECT * FROM shops WHERE id = ?',
+      [shopId],
+      (error, results) => {
+        db.end();
+        
+        if (error) {
+          console.error('Database error fetching shop:', error);
+          return res.status(500).json({
+            success: false,
+            message: 'Database error'
+          });
+        }
+        
+        if (!results || results.length === 0) {
+          return res.status(404).json({
+            success: false,
+            message: 'Shop not found'
+          });
+        }
+        
+        res.json(results[0]);
+      }
+    );
+  } catch (error) {
+    console.error('Error fetching shop:', error);
     res.status(500).json({
       success: false,
       message: 'Server error'

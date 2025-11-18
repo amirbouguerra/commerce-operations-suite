@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 
-/**
- * Custom hook for managing orders data and operations
- * @param {string} shopId - The shop ID to fetch orders for
- * @returns {Object} Orders state and operations
- */
 export const useOrders = (shopId) => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 20,
+    total: 0,
+    pages: 0
+  });
   const [stats, setStats] = useState({
     total: 0,
     pending: 0,
@@ -19,20 +20,14 @@ export const useOrders = (shopId) => {
     returned: 0
   });
 
-  // Fetch orders from API
   const fetchOrders = useCallback(async (filters = {}) => {
     if (!shopId) return;
-
     setLoading(true);
     setError(null);
 
     try {
       const token = localStorage.getItem('token');
-      const queryParams = new URLSearchParams({
-        shop_id: shopId,
-        ...filters
-      }).toString();
-
+      const queryParams = new URLSearchParams({ shopId: shopId, ...filters }).toString();
       const response = await fetch(`http://localhost:5000/api/orders?${queryParams}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -40,100 +35,86 @@ export const useOrders = (shopId) => {
         }
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch orders');
-      }
-
-      const data = await response.json();
-      setOrders(data.orders || []);
+      if (!response.ok) throw new Error('Failed to fetch orders');
+      const result = await response.json();
       
-      // Calculate stats
-      const statsData = {
-        total: data.orders?.length || 0,
-        pending: data.orders?.filter(o => o.status === 'pending').length || 0,
-        confirmed: data.orders?.filter(o => o.status === 'confirmed').length || 0,
-        shipped: data.orders?.filter(o => o.status === 'shipped').length || 0,
-        delivered: data.orders?.filter(o => o.status === 'delivered').length || 0,
-        cancelled: data.orders?.filter(o => o.status === 'cancelled').length || 0,
-        returned: data.orders?.filter(o => o.status === 'returned').length || 0
-      };
-      setStats(statsData);
-
+      if (result.success) {
+        setOrders(result.data.orders || []);
+        setStats(result.data.stats || stats);
+        setPagination(result.data.pagination || pagination);
+      } else {
+        throw new Error(result.message || 'Failed to fetch orders');
+      }
     } catch (err) {
       console.error('Error fetching orders:', err);
       setError(err.message);
+      setOrders([]);
     } finally {
       setLoading(false);
     }
   }, [shopId]);
 
-  // Update order status
-  const updateOrderStatus = useCallback(async (orderId, newStatus) => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/orders/${orderId}/status`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ status: newStatus })
-      });
+  const fetchOrderDetails = useCallback(async (orderId) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`http://localhost:5000/api/orders/${orderId}`, {
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+    });
+    const result = await response.json();
+    return result.success ? result.data : null;
+  }, []);
 
-      if (!response.ok) {
-        throw new Error('Failed to update order status');
-      }
-
-      // Refresh orders after update
-      await fetchOrders();
-      return true;
-    } catch (err) {
-      console.error('Error updating order status:', err);
-      setError(err.message);
-      return false;
-    }
-  }, [fetchOrders]);
-
-  // Delete order
-  const deleteOrder = useCallback(async (orderId) => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:5000/api/orders/${orderId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete order');
-      }
-
-      // Refresh orders after delete
-      await fetchOrders();
-      return true;
-    } catch (err) {
-      console.error('Error deleting order:', err);
-      setError(err.message);
-      return false;
-    }
-  }, [fetchOrders]);
-
-  // Initial fetch
-  useEffect(() => {
-    if (shopId) {
+  const updateOrderStatus = useCallback(async (orderId, newStatus, notes = '') => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`http://localhost:5000/api/orders/${orderId}/status`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus, notes })
+    });
+    const result = await response.json();
+    if (result.success) {
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
       fetchOrders();
+      return result.data;
     }
+    throw new Error(result.message);
+  }, [fetchOrders]);
+
+  const updateOrder = useCallback(async (orderId, updateData) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`http://localhost:5000/api/orders/${orderId}`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(updateData)
+    });
+    const result = await response.json();
+    if (result.success) {
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...updateData } : o));
+      fetchOrders();
+      return result.data;
+    }
+    throw new Error(result.message);
+  }, [fetchOrders]);
+
+  const deleteOrder = useCallback(async (orderId) => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`http://localhost:5000/api/orders/${orderId}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+    });
+    const result = await response.json();
+    if (result.success) {
+      setOrders(prev => prev.filter(o => o.id !== orderId));
+      fetchOrders();
+      return true;
+    }
+    throw new Error(result.message);
+  }, [fetchOrders]);
+
+  useEffect(() => {
+    if (shopId) fetchOrders();
   }, [shopId, fetchOrders]);
 
-  return {
-    orders,
-    loading,
-    error,
-    stats,
-    fetchOrders,
-    updateOrderStatus,
-    deleteOrder
-  };
+  return { orders, loading, error, stats, pagination, fetchOrders, fetchOrderDetails, updateOrderStatus, updateOrder, deleteOrder };
 };
+
+export default useOrders;

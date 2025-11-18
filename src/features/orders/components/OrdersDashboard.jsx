@@ -3,29 +3,80 @@ import OrderStats from './OrderStats';
 import OrderFilters from './OrderFilters';
 import OrdersList from './OrdersList';
 import OrderDetails from './OrderDetails';
+import EditOrder from './EditOrder';
 import { useOrders } from '../hooks/useOrders';
 import '../styles/OrdersDashboard.css';
 
 const OrdersDashboard = ({ shopId }) => {
-  const { orders, loading, stats, updateOrderStatus, fetchOrders } = useOrders(shopId);
+  const { orders, loading, stats, updateOrderStatus, updateOrder, fetchOrders, fetchOrderDetails, pagination } = useOrders(shopId);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [editingOrder, setEditingOrder] = useState(null);
   const [filters, setFilters] = useState({});
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
+  const [loadingDetails, setLoadingDetails] = useState(false);
 
   const handleFilterChange = (newFilters) => {
     setFilters(newFilters);
-    fetchOrders(newFilters);
+    setCurrentPage(1); // Reset to first page on filter change
+    fetchOrders({ ...newFilters, page: 1, limit: itemsPerPage });
   };
 
-  const handleViewDetails = (order) => {
-    setSelectedOrder(order);
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+    fetchOrders({ ...filters, page: newPage, limit: itemsPerPage });
+  };
+
+  const handleItemsPerPageChange = (newLimit) => {
+    setItemsPerPage(newLimit);
+    setCurrentPage(1);
+    fetchOrders({ ...filters, page: 1, limit: newLimit });
+  };
+
+  const handleViewDetails = async (order) => {
+    setLoadingDetails(true);
+    try {
+      // Fetch full order details including items
+      const fullOrder = await fetchOrderDetails(order.id);
+      if (fullOrder && fullOrder.order) {
+        // Combine order data with items
+        setSelectedOrder({
+          ...fullOrder.order,
+          items: fullOrder.items || []
+        });
+      }
+    } catch (error) {
+      console.error('Error loading order details:', error);
+      setSelectedOrder(order); // Fallback to basic order data
+    } finally {
+      setLoadingDetails(false);
+    }
+  };
+
+  const handleEditOrder = async (order) => {
+    setLoadingDetails(true);
+    try {
+      // Fetch full order details for editing
+      const fullOrder = await fetchOrderDetails(order.id);
+      if (fullOrder && fullOrder.order) {
+        setEditingOrder({
+          ...fullOrder.order,
+          items: fullOrder.items || []
+        });
+      }
+    } catch (error) {
+      console.error('Error loading order for edit:', error);
+      setEditingOrder(order); // Fallback to basic order data
+    } finally {
+      setLoadingDetails(false);
+    }
   };
 
   const handleStatusChange = async (orderId, currentStatus) => {
-    // For now, just open the details modal
-    // In production, you might want a separate status change modal
+    // Open edit modal when edit button is clicked
     const order = orders.find(o => o.id === orderId);
     if (order) {
-      setSelectedOrder(order);
+      setEditingOrder(order);
     }
   };
 
@@ -34,6 +85,12 @@ const OrdersDashboard = ({ shopId }) => {
     if (success) {
       setSelectedOrder(null);
     }
+  };
+
+  const handleSaveOrder = async (orderId, updateData) => {
+    await updateOrder(orderId, updateData);
+    setEditingOrder(null);
+    fetchOrders({ ...filters, page: currentPage, limit: itemsPerPage });
   };
 
   return (
@@ -82,6 +139,11 @@ const OrdersDashboard = ({ shopId }) => {
           loading={loading}
           onStatusChange={handleStatusChange}
           onViewDetails={handleViewDetails}
+          pagination={pagination}
+          currentPage={currentPage}
+          itemsPerPage={itemsPerPage}
+          onPageChange={handlePageChange}
+          onItemsPerPageChange={handleItemsPerPageChange}
         />
       </div>
 
@@ -91,6 +153,15 @@ const OrdersDashboard = ({ shopId }) => {
           order={selectedOrder}
           onClose={() => setSelectedOrder(null)}
           onStatusChange={handleUpdateStatus}
+        />
+      )}
+
+      {/* Edit Order Modal */}
+      {editingOrder && (
+        <EditOrder
+          order={editingOrder}
+          onClose={() => setEditingOrder(null)}
+          onSave={handleSaveOrder}
         />
       )}
     </div>
