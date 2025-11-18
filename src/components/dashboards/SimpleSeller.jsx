@@ -8,6 +8,7 @@ import { useWebSocket } from '../../hooks/useWebSocket';
 import WebhookManager from '../WebhookManager';
 import GenericWebhookDashboard from '../../features/webhooks-generic/components/GenericWebhookDashboard';
 import ProductsPage from '../Products/ProductsPage';
+import { OrdersDashboard } from '../../features/orders';
 import './dashboard.css';
 import './dashboard-themes.css'; // Added theme variables
 import './new-dashboard-layout.css';
@@ -5317,16 +5318,9 @@ function SellerDashboard({ data }) {
           </div>
         )}
 
-        {/* Orders Routes - Empty with proper headers now */}
+        {/* Orders Routes - Full Orders Dashboard */}
         {activeMenuItem === 'orders' && (
-          <div className="dashboard-section">
-            <div className="section-header">
-              <h2>Orders</h2>
-            </div>
-            <div className="empty-section-content">
-              <p>Orders content will be available soon.</p>
-            </div>
-          </div>
+          <OrdersDashboard shopId={selectedShop !== 'all' ? selectedShop : null} />
         )}
 
         {/* Apps Route */}

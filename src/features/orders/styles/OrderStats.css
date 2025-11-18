@@ -1,0 +1,129 @@
+/* Order Stats - Matching SimpleSeller KPI Cards Theme */
+.order-stats-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+.order-stat-card {
+  background: var(--card-background);
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+  border: 1px solid var(--border-color);
+}
+
+.order-stat-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  flex-shrink: 0;
+}
+
+.stat-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Color variations - matching KPI card theme */
+.order-stat-card.stat-blue .stat-icon {
+  background-color: rgba(54, 162, 235, 0.2);
+  color: rgb(54, 162, 235);
+}
+
+.order-stat-card.stat-orange .stat-icon {
+  background-color: rgba(255, 159, 64, 0.2);
+  color: rgb(255, 159, 64);
+}
+
+.order-stat-card.stat-green .stat-icon {
+  background-color: rgba(75, 192, 192, 0.2);
+  color: rgb(75, 192, 192);
+}
+
+.order-stat-card.stat-purple .stat-icon {
+  background-color: rgba(153, 102, 255, 0.2);
+  color: rgb(153, 102, 255);
+}
+
+.order-stat-card.stat-success .stat-icon {
+  background-color: rgba(46, 184, 92, 0.2);
+  color: rgb(46, 184, 92);
+}
+
+.order-stat-card.stat-red .stat-icon {
+  background-color: rgba(255, 99, 132, 0.2);
+  color: rgb(255, 99, 132);
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .order-stats-container {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .order-stats-container {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .order-stat-card {
+    padding: 12px;
+  }
+
+  .stat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+
+  .stat-label {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .order-stats-container {
+    grid-template-columns: 1fr;
+  }
+}

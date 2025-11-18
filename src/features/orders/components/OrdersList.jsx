@@ -1,0 +1,166 @@
+import React, { useState } from 'react';
+import '../styles/OrdersList.css';
+
+const OrdersList = ({ orders, loading, onStatusChange, onViewDetails }) => {
+  const [selectedOrders, setSelectedOrders] = useState([]);
+
+  const getStatusBadge = (status) => {
+    const statusMap = {
+      pending: { class: 'status-pending', icon: 'fa-clock-o', label: 'Pending' },
+      confirmed: { class: 'status-confirmed', icon: 'fa-check-circle', label: 'Confirmed' },
+      shipped: { class: 'status-shipped', icon: 'fa-truck', label: 'Shipped' },
+      delivered: { class: 'status-delivered', icon: 'fa-check', label: 'Delivered' },
+      cancelled: { class: 'status-cancelled', icon: 'fa-times-circle', label: 'Cancelled' },
+      returned: { class: 'status-returned', icon: 'fa-undo', label: 'Returned' }
+    };
+
+    const statusInfo = statusMap[status] || statusMap.pending;
+
+    return (
+      <span className={`status-badge ${statusInfo.class}`}>
+        <i className={`fa ${statusInfo.icon}`}></i>
+        {statusInfo.label}
+      </span>
+    );
+  };
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const formatCurrency = (amount) => {
+    return `${parseFloat(amount || 0).toFixed(2)} DZD`;
+  };
+
+  const toggleSelectOrder = (orderId) => {
+    setSelectedOrders(prev =>
+      prev.includes(orderId)
+        ? prev.filter(id => id !== orderId)
+        : [...prev, orderId]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedOrders.length === orders.length) {
+      setSelectedOrders([]);
+    } else {
+      setSelectedOrders(orders.map(o => o.id));
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="orders-loading">
+        <i className="fa fa-spinner fa-spin fa-3x"></i>
+        <p>Loading orders...</p>
+      </div>
+    );
+  }
+
+  if (orders.length === 0) {
+    return (
+      <div className="orders-empty">
+        <i className="fa fa-shopping-cart fa-4x"></i>
+        <h3>No orders found</h3>
+        <p>Orders will appear here once customers start placing them</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="orders-list-container">
+      <div className="orders-table-wrapper">
+        <table className="orders-table">
+          <thead>
+            <tr>
+              <th>
+                <input
+                  type="checkbox"
+                  checked={selectedOrders.length === orders.length}
+                  onChange={toggleSelectAll}
+                />
+              </th>
+              <th>Order #</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((order) => (
+              <tr key={order.id} className={selectedOrders.includes(order.id) ? 'selected' : ''}>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={selectedOrders.includes(order.id)}
+                    onChange={() => toggleSelectOrder(order.id)}
+                  />
+                </td>
+                <td className="order-number">
+                  <strong>{order.order_number}</strong>
+                  {order.shopify_order_number && (
+                    <span className="shopify-badge">
+                      <i className="fa fa-shopping-bag"></i> Shopify
+                    </span>
+                  )}
+                </td>
+                <td className="customer-info">
+                  <div className="customer-name">{order.customer_name || 'N/A'}</div>
+                  <div className="customer-phone">{order.customer_phone || 'N/A'}</div>
+                </td>
+                <td className="order-date">{formatDate(order.order_date)}</td>
+                <td className="order-items">{order.items_count || 0} items</td>
+                <td className="order-total">
+                  <strong>{formatCurrency(order.total_amount)}</strong>
+                </td>
+                <td className="order-status">{getStatusBadge(order.status)}</td>
+                <td className="order-actions">
+                  <button
+                    className="btn-icon btn-view"
+                    onClick={() => onViewDetails(order)}
+                    title="View Details"
+                  >
+                    <i className="fa fa-eye"></i>
+                  </button>
+                  <button
+                    className="btn-icon btn-edit"
+                    onClick={() => onStatusChange(order.id, order.status)}
+                    title="Change Status"
+                  >
+                    <i className="fa fa-edit"></i>
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {selectedOrders.length > 0 && (
+        <div className="bulk-actions">
+          <span className="selected-count">
+            {selectedOrders.length} order(s) selected
+          </span>
+          <button className="btn-bulk btn-confirm">
+            <i className="fa fa-check"></i> Confirm Selected
+          </button>
+          <button className="btn-bulk btn-cancel">
+            <i className="fa fa-times"></i> Cancel Selected
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default OrdersList;
