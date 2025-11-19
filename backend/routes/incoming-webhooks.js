@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const ShopifyOrderService = require('../services/ShopifyOrderService');
 
 /**
  * Incoming Webhook Receiver
@@ -28,7 +29,8 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         auth_secret,
         allowed_ips,
         is_active,
-        created_by
+        created_by,
+        shop_id
        FROM webhook_subscriptions 
        WHERE webhook_slug = ? AND webhook_type = 'incoming'`,
       [webhook_slug]
@@ -135,6 +137,10 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     
     console.log(`📥 ${eventType}`);
     
+    // REMOVED RESTRICTIVE EVENT FILTERING
+    // We now accept all events and process the ones we care about
+    // This allows orders.create, inventory.sync, products.update, etc.
+    
     let allowedEvents = [];
     try {
       if (webhook.events) {
@@ -144,38 +150,10 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
       // Failed to parse allowed events
     }
 
+    // Log event for tracking, but DON'T reject unknown events
     if (allowedEvents.length > 0 && !allowedEvents.includes(eventType)) {
-      // Log but don't reject - log as warning
-      await req.sellerPool.query(
-        `INSERT INTO webhook_event_logs (
-          subscription_id,
-          connection_id,
-          webhook_topic,
-          payload,
-          filter_matched,
-          processed,
-          error_message,
-          created_at
-        ) VALUES (?, NULL, ?, ?, ?, ?, ?, NOW())`,
-        [
-          webhook.id,
-          eventType,
-          JSON.stringify(payload),
-          false,
-          false,
-          `Event type not in allowed list: ${allowedEvents.join(', ')}`,
-        ]
-      );
-
-      await req.sellerPool.query(
-        'UPDATE webhook_subscriptions SET events_failed = events_failed + 1 WHERE id = ?',
-        [webhook.id]
-      );
-
-      return res.status(400).json({ 
-        error: 'Event type not accepted',
-        allowedTypes: allowedEvents 
-      });
+      console.log(`⚠️ Event "${eventType}" not in allowed list, but processing anyway`);
+      console.log(`   Allowed: ${allowedEvents.join(', ')}`);
     }
 
     const processingTime = Date.now() - startTime;
@@ -221,6 +199,119 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
     //    ON DUPLICATE KEY UPDATE request_count = request_count + 1`,
     //   [webhook.id]
     // );
+
+    // DEBUG: Check what eventType and payload we have
+    console.log(`🔍 Event Type: "${eventType}"`);
+    console.log(`🔍 Payload ID: ${payload.id}`);
+
+    // ========== PROCESS ORDERS.CREATE WEBHOOK ==========
+    if (eventType === 'orders.create' && payload.id) {
+      try {
+        console.log(`\n========== SHOPIFY ORDER WEBHOOK ==========`);
+        console.log(`Order ID: ${payload.id}`);
+        console.log(`Order Number: #${payload.order_number || payload.number}`);
+        console.log(`Created At: ${payload.created_at}`);
+        
+        console.log(`\n--- FINANCIAL INFO ---`);
+        console.log(`Total: ${payload.total_price} ${payload.currency}`);
+        console.log(`Subtotal: ${payload.subtotal_price}`);
+        console.log(`Total Tax: ${payload.total_tax}`);
+        console.log(`Total Discounts: ${payload.total_discounts}`);
+        console.log(`Total Shipping: ${payload.total_shipping_price_set?.shop_money?.amount || 'N/A'}`);
+        console.log(`Financial Status: ${payload.financial_status}`);
+        console.log(`Fulfillment Status: ${payload.fulfillment_status || 'unfulfilled'}`);
+        
+        console.log(`\n--- CUSTOMER INFO ---`);
+        console.log(`Customer ID: ${payload.customer?.id}`);
+        console.log(`Email: ${payload.customer?.email}`);
+        console.log(`First Name: ${payload.customer?.first_name}`);
+        console.log(`Last Name: ${payload.customer?.last_name}`);
+        console.log(`Phone: ${payload.customer?.phone || 'N/A'}`);
+        
+        console.log(`\n--- SHIPPING ADDRESS ---`);
+        console.log(`Name: ${payload.shipping_address?.name}`);
+        console.log(`Address 1: ${payload.shipping_address?.address1}`);
+        console.log(`Address 2: ${payload.shipping_address?.address2 || 'N/A'}`);
+        console.log(`City: ${payload.shipping_address?.city}`);
+        console.log(`Province: ${payload.shipping_address?.province}`);
+        console.log(`Country: ${payload.shipping_address?.country}`);
+        console.log(`Zip: ${payload.shipping_address?.zip}`);
+        console.log(`Phone: ${payload.shipping_address?.phone || 'N/A'}`);
+        
+        console.log(`\n--- LINE ITEMS (${payload.line_items?.length || 0}) ---`);
+        payload.line_items?.forEach((item, index) => {
+          console.log(`\nItem ${index + 1}:`);
+          console.log(`  Product ID: ${item.product_id}`);
+          console.log(`  Variant ID: ${item.variant_id}`);
+          console.log(`  Title: ${item.title}`);
+          console.log(`  Variant Title: ${item.variant_title || 'Default'}`);
+          console.log(`  SKU: ${item.sku || 'N/A'}`);
+          console.log(`  Quantity: ${item.quantity}`);
+          console.log(`  Price: ${item.price}`);
+          console.log(`  Total: ${item.price * item.quantity}`);
+        });
+        
+        console.log(`\n--- OTHER INFO ---`);
+        console.log(`Note: ${payload.note || 'N/A'}`);
+        console.log(`Tags: ${payload.tags || 'N/A'}`);
+        console.log(`Source Name: ${payload.source_name}`);
+        console.log(`Confirmed: ${payload.confirmed}`);
+        console.log(`Test Order: ${payload.test || false}`);
+        
+        // Check if order is too old (more than 1 hour old) - ignore Shopify retries of old orders
+        const orderCreatedAt = new Date(payload.created_at);
+        const now = new Date();
+        const ageInMinutes = (now - orderCreatedAt) / (1000 * 60);
+        
+        if (ageInMinutes > 60) {
+          console.log(`⚠️ OLD ORDER: Created ${Math.round(ageInMinutes)} minutes ago - ignoring retry`);
+          console.log(`========================================\n`);
+          return res.status(200).json({ 
+            success: true,
+            message: 'Old order ignored (Shopify retry)',
+            ageInMinutes: Math.round(ageInMinutes)
+          });
+        }
+        
+        // Process and save order using ShopifyOrderService
+        const orderService = new ShopifyOrderService(req.sellerPool);
+        const result = await orderService.processOrder(payload, webhook.shop_id);
+        
+        if (result.duplicate) {
+          console.log(`========================================\n`);
+          return res.status(200).json({ 
+            success: true,
+            message: 'Duplicate order ignored',
+            ...result
+          });
+        }
+        
+        console.log(`========================================\n`);
+        
+        // Broadcast real-time update via WebSocket
+        if (req.wss && result.success) {
+          const broadcastData = {
+            type: 'order:created',
+            timestamp: new Date().toISOString(),
+            data: {
+              orderId: result.orderId,
+              orderNumber: result.orderNumber,
+              shopId: webhook.shop_id,
+              customerId: result.customerId,
+              itemsCount: result.itemsCount,
+              total: payload.total_price,
+              currency: payload.currency
+            }
+          };
+          
+          const clientCount = req.wss.broadcastToChannel(`order:created`, broadcastData);
+          console.log(`📡 WebSocket broadcast sent to ${clientCount} client(s)\n`);
+        }
+
+      } catch (orderError) {
+        console.error(`❌ Error processing order:`, orderError.message);
+      }
+    }
 
     // Process products.update to sync product data and inventory_item_id
     if (eventType === 'products.update' && payload.variants && Array.isArray(payload.variants)) {
