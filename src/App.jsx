@@ -12,8 +12,6 @@ import Dashboard from './components/Dashboard'
 const Login = lazy(() => import('./components/Login'))
 const Register = lazy(() => import('./components/Register'))
 const Welcome = lazy(() => import('./components/Welcome'))
-const UserProfile = lazy(() => import('./components/UserProfile'))
-const AuthDebugger = lazy(() => import('./components/AuthDebugger'))
 
 export const AuthContext = createContext(null)
 
@@ -131,18 +129,6 @@ function App() {
                     <UserProfile />
                   ) : (
                     <Navigate to="/login" replace />
-                  )
-                } 
-              />
-              <Route 
-                path="/debug" 
-                element={<AuthDebugger />} 
-              />
-              <Route 
-                path="/" 
-                element={
-                  isLocalhost ? <Welcome /> : (
-                    <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />
                   )
                 } 
               />
