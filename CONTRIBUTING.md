@@ -1,4 +1,4 @@
-# Contributing to Orders Manager
+# Contributing to Commerce Operations Suite
 
 ## Development setup
 

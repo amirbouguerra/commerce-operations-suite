@@ -1,6 +1,6 @@
-# Orders Manager
+# Commerce Operations Suite
 
-Orders Manager is an open-source, multi-role commerce operations portal for managing shops, products, inventory, orders, customers, and Shopify integrations.
+Commerce Operations Suite is an open-source operations suite for multi-store commerce, covering inventory, orders, customers, payments, and marketplace integrations.
 
 ## Contents
 
@@ -73,8 +73,8 @@ Runtime uploads are written under `backend/uploads/`. The directory is intention
 1. Clone the repository and install frontend dependencies:
 
    ```bash
-   git clone https://github.com/amirbouguerra/Orders-Manager.git
-   cd Orders-Manager
+   git clone https://github.com/amirbouguerra/commerce-operations-suite.git
+   cd commerce-operations-suite
    npm install
    ```
 

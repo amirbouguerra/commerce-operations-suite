@@ -220,4 +220,4 @@ Webhooks should include:
 
 ## 📄 License
 
-Part of the Orders Manager platform.
+Part of the Commerce Operations Suite platform.

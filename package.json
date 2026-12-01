@@ -1,7 +1,7 @@
 {
-  "name": "orders-manager",
+  "name": "commerce-operations-suite",
   "private": false,
-  "description": "A multi-role commerce operations portal for shop, inventory, order, customer, and Shopify management.",
+  "description": "Open-source operations suite for multi-store commerce: inventory, orders, customers, payments, and marketplace integrations.",
   "version": "0.0.0",
   "type": "module",
   "scripts": {
@@ -33,7 +33,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/amirbouguerra/Orders-Manager.git"
+    "url": "https://github.com/amirbouguerra/commerce-operations-suite.git"
   },
-  "homepage": "https://github.com/amirbouguerra/Orders-Manager"
+  "homepage": "https://github.com/amirbouguerra/commerce-operations-suite"
 }

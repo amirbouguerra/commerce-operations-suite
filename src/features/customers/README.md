@@ -306,4 +306,4 @@ Edit `CustomersList.jsx` to add/remove columns:
 
 ## 📝 License
 
-Part of the Orders Manager project.
+Part of the Commerce Operations Suite project.
