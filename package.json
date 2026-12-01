@@ -1,6 +1,7 @@
 {
-  "name": "authentication",
-  "private": true,
+  "name": "orders-manager",
+  "private": false,
+  "description": "A multi-role commerce operations portal for shop, inventory, order, customer, and Shopify management.",
   "version": "0.0.0",
   "type": "module",
   "scripts": {
@@ -9,6 +10,7 @@
     "dev:staff": "vite --port 5175 --host staff.localhost",
     "dev:all": "concurrently \"npm run dev:sa\" \"npm run dev:admin\" \"npm run dev:staff\"",
     "build": "vite build",
+    "check": "npm run build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },
@@ -27,5 +29,11 @@
     "react-icons": "^5.5.0",
     "react-router-dom": "^6.22.3",
     "vite": "^5.1.6"
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amirbouguerra/Orders-Manager.git"
+  },
+  "homepage": "https://github.com/amirbouguerra/Orders-Manager"
 }

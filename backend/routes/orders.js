@@ -179,6 +179,9 @@ router.get('/:id', authenticateToken, async (req, res) => {
     const orderQuery = `
       SELECT 
         o.*,
+        o.shopify_order_id,
+        o.shopify_order_number,
+        o.shopify_synced_at,
         c.name as customer_name,
         c.first_name,
         c.last_name,

@@ -8,15 +8,9 @@ This authentication system uses subdomains to provide different portals for diff
 - **Admin Portal**: http://admin.localhost:5174
 - **Staff Portal**: http://staff.localhost:5175
 
-## Test Accounts
+## Initial Accounts
 
-For testing purposes, you can use the following accounts:
-
-| Role        | Email                   | Password | Portal URL                |
-|-------------|-------------------------|----------|---------------------------|
-| Super Admin | superadmin@example.com  | password | http://sa.localhost:5173  |
-| Admin       | admin@example.com       | password | http://admin.localhost:5174 |
-| Staff       | test@example.com        | password | http://staff.localhost:5175 |
+Create users through the registration workflow or use `backend/create-admin.js` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` set in `backend/.env`. Never use example, shared, or default passwords for a real deployment.
 
 ## Common Issues & Troubleshooting
 

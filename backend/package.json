@@ -1,7 +1,7 @@
 {
-  "name": "backend",
+  "name": "orders-manager-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "The Express and MySQL API for Orders Manager.",
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
@@ -9,7 +9,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "axios": "^1.12.2",
@@ -27,5 +27,10 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.10"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amirbouguerra/Orders-Manager.git",
+    "directory": "backend"
   }
 }

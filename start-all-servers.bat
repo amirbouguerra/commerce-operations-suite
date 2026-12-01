@@ -29,10 +29,7 @@ echo - http://sa.localhost:5173 (for super admins)
 echo - http://admin.localhost:5174 (for admins)
 echo - http://staff.localhost:5175 (for staff)
 echo.
-echo For testing, use:
-echo - Super Admin: superadmin@example.com / password
-echo - Admin: admin@example.com / password
-echo - Staff: test@example.com / password
+echo Create accounts through the registration workflow.
 echo ---------------------------------------------------
 echo.
 

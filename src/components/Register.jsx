@@ -4,7 +4,6 @@ import { getCurrentDomain } from '../config/urls'
 import { makeApiCall } from '../utils/api'
 import SuccessMessage from './common/SuccessMessage'
 import { useUsers } from '../context/UserContext'
-import { simulateNewUserRegistration } from '../utils/webSocketMock'
 import './auth-themes.css'
 
 function Register({ allowedRole }) {
@@ -37,7 +36,7 @@ function Register({ allowedRole }) {
   useEffect(() => {
     const fetchRoles = async () => {
       try {
-        // Use our API utility to get roles (will use mock data if API is down)
+        // Load roles from the API for the active portal
         const data = await makeApiCall('/roles');
         const currentDomain = getCurrentDomain();
         
@@ -58,15 +57,8 @@ function Register({ allowedRole }) {
         }
       } catch (error) {
         console.error('Error fetching roles:', error);
-        // Fallback to mock data in case of error
-        if (getCurrentDomain() === 'staff') {
-          const mockRoles = [
-            { id: '3', name: 'seller' },
-            { id: '4', name: 'confirmer' },
-            { id: '5', name: 'supervisor' }
-          ];
-          setRoles(mockRoles);
-        }
+        setRoles([]);
+        setErrors({ submit: 'Unable to load available roles. Please try again.' });
       }
     };
     fetchRoles();
@@ -165,9 +157,6 @@ function Register({ allowedRole }) {
         // Add the new user to the global state so it appears in admin dashboards
         addNewUser(newUser);
         
-        // Also simulate a WebSocket notification for real-time updates
-        simulateNewUserRegistration(newUser);
-        
         // Show success message
         setRegistrationSuccess(true);
         setSuccessMessage('Your account has been created successfully!');
@@ -215,9 +204,6 @@ function Register({ allowedRole }) {
               status: 'pending'
             };
             addNewUser(newUser);
-            
-            // Also simulate a WebSocket notification for real-time updates
-            simulateNewUserRegistration(newUser);
             
             setRegistrationSuccess(true);
             setSuccessMessage('Your account has been created successfully, but there was a minor issue. You can now log in with your credentials.');

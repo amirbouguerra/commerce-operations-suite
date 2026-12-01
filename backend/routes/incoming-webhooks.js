@@ -221,13 +221,6 @@ router.post('/:webhook_slug', express.json({ limit: '10mb' }), async (req, res) 
         console.log(`Financial Status: ${payload.financial_status}`);
         console.log(`Fulfillment Status: ${payload.fulfillment_status || 'unfulfilled'}`);
         
-        console.log(`\n--- CUSTOMER INFO ---`);
-        console.log(`Customer ID: ${payload.customer?.id}`);
-        console.log(`Email: ${payload.customer?.email}`);
-        console.log(`First Name: ${payload.customer?.first_name}`);
-        console.log(`Last Name: ${payload.customer?.last_name}`);
-        console.log(`Phone: ${payload.customer?.phone || 'N/A'}`);
-        
         console.log(`\n--- SHIPPING ADDRESS ---`);
         console.log(`Name: ${payload.shipping_address?.name}`);
         console.log(`Address 1: ${payload.shipping_address?.address1}`);

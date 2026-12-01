@@ -34,9 +34,7 @@ echo.
 echo 1. Test the subdomain detection:
 echo    - Open http://staff.localhost:5173/api/debug/subdomain
 echo.
-echo 2. Try logging in:
-echo    - http://staff.localhost:5173 (for staff users)
-echo    - Use test@example.com / password
+echo 2. Create a real account or register through the staff portal.
 echo.
 echo If you encounter issues, check the terminal windows for error messages.
 echo ---------------------------------------------------

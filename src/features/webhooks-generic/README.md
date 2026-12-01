@@ -220,4 +220,4 @@ Webhooks should include:
 
 ## 📄 License
 
-Part of the AMTX-APP platform.
+Part of the Orders Manager platform.

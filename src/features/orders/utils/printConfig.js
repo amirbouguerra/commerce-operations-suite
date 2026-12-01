@@ -5,13 +5,13 @@
 
 export const printConfig = {
   company: {
-    name: 'Your Company Name',
-    address: '123 Business Street',
-    city: 'City, State, ZIP Code',
-    phone: '(123) 456-7890',
-    email: 'info@company.com',
-    website: 'www.company.com',
-    taxId: 'TAX-123456789', // Optional
+    name: '',
+    address: '',
+    city: '',
+    phone: '',
+    email: '',
+    website: '',
+    taxId: '', // Optional
     logo: null, // Path to logo image if available
   },
 

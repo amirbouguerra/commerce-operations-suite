@@ -303,39 +303,22 @@ function SellerDashboard({ data }) {
       ...(data.stats || {}),
     }
   } : {
-    // Match the structure of the real data from API
-    first_name: 'Guest',
-    last_name: 'User',
+    first_name: '',
+    last_name: '',
     role_name: 'seller',
     role_type: 'seller',
-    last_login: new Date(Date.now() - 86400000).toISOString(), // Yesterday
+    last_login: null,
     stats: {
-      ordersCreated: 4853,
-      ordersConfirmed: 3752,
-      ordersDelivered: 2769,
-      totalRevenue: 152964.25,
-      averageOrderValue: 79.83,
+      ordersCreated: 0,
+      ordersConfirmed: 0,
+      ordersDelivered: 0,
+      totalRevenue: 0,
+      averageOrderValue: 0,
     },
-    topConfirmedProducts: [
-      { id: 1, name: 'Smartphone X', code: 'SP-X234', confirmed: 356, cancelled: 45 },
-      { id: 2, name: 'Laptop Pro', code: 'LP-5562', confirmed: 289, cancelled: 32 },
-      { id: 3, name: 'Wireless Headphones', code: 'WH-778', confirmed: 270, cancelled: 38 },
-    ],
-    topDeliveredProducts: [
-      { id: 1, name: 'Smartphone X', code: 'SP-X234', delivered: 315, returned: 12 },
-      { id: 2, name: 'Laptop Pro', code: 'LP-5562', delivered: 242, returned: 9 },
-      { id: 3, name: 'Wireless Headphones', code: 'WH-778', delivered: 248, returned: 14 },
-    ],
-    outOfStockProducts: [
-      { id: 4, name: 'Gaming Mouse', code: 'GM-553', lastStocked: '2023-06-15' },
-      { id: 5, name: 'Bluetooth Speaker', code: 'BS-332', lastStocked: '2023-06-22' },
-      { id: 6, name: 'USB-C Cable', code: 'UC-104', lastStocked: '2023-06-20' },
-    ],
-    topStates: [
-      { id: 1, name: 'California', delivered: 548, avgDeliveryTime: '3.2 days' },
-      { id: 2, name: 'New York', delivered: 423, avgDeliveryTime: '2.8 days' },
-      { id: 3, name: 'Texas', delivered: 387, avgDeliveryTime: '3.5 days' },
-    ]
+    topConfirmedProducts: [],
+    topDeliveredProducts: [],
+    outOfStockProducts: [],
+    topStates: []
   };
 
   // Use the original data directly as needed

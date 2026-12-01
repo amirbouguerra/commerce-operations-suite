@@ -12,6 +12,19 @@ const OrderDetails = ({ order, onClose, onStatusChange }) => {
     printOrder(order, shopData);
   };
 
+  // Calculate totals from order items
+  const calculateItemsTotal = () => {
+    if (!order.items || order.items.length === 0) return 0;
+    return order.items.reduce((sum, item) => {
+      const itemTotal = (item.quantity || 0) * (item.unit_price || item.price || 0);
+      return sum + itemTotal;
+    }, 0);
+  };
+
+  const itemsSubtotal = calculateItemsTotal();
+  const shippingFee = parseFloat(order.shipping_fee) || 0;
+  const calculatedTotal = itemsSubtotal + shippingFee;
+
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -141,15 +154,15 @@ const OrderDetails = ({ order, onClose, onStatusChange }) => {
             <div className="summary-grid">
               <div className="summary-row">
                 <span>Subtotal:</span>
-                <span>{formatCurrency(order.subtotal)}</span>
+                <span>{formatCurrency(itemsSubtotal)}</span>
               </div>
               <div className="summary-row">
                 <span>Shipping Fee:</span>
-                <span>{formatCurrency(order.shipping_fee)}</span>
+                <span>{formatCurrency(shippingFee)}</span>
               </div>
               <div className="summary-row total-row">
                 <span><strong>Total:</strong></span>
-                <span><strong>{formatCurrency(order.total_amount)}</strong></span>
+                <span><strong>{formatCurrency(calculatedTotal)}</strong></span>
               </div>
             </div>
           </div>

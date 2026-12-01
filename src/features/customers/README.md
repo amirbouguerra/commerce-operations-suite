@@ -306,4 +306,4 @@ Edit `CustomersList.jsx` to add/remove columns:
 
 ## 📝 License
 
-Part of the AMTX-APP project.
+Part of the Orders Manager project.

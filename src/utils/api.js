@@ -1,9 +1,5 @@
-import { fakeAuthenticate, fakeRegister } from './mockData';
-
 // Helper function to make API calls
 export const makeApiCall = async (endpoint, options = {}) => {
-  // For development, we'll use direct API calls with mock responses if API is down
-  // In real environment, this would connect to your actual API
   const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
   const url = `${baseUrl}/api${endpoint}`;
 
@@ -12,68 +8,6 @@ export const makeApiCall = async (endpoint, options = {}) => {
   const currentHost = window.location.host;
   const currentSubdomain = currentHost.split('.')[0];
   
-  // Use real API by default, but switch to mock data if API is unreachable
-  let useMockData = false; // Default to using the real API
-  
-  // Check localStorage for a flag that might have been set due to previous failures
-  const useBackupFlag = localStorage.getItem('useBackupApi');
-  if (useBackupFlag === 'true') {
-    console.warn('Using backup mock data due to previous API connection failures');
-    useMockData = true;
-  }
-  
-  // This mock data section is only used as fallback when API is completely unavailable
-  if (useMockData && (endpoint === '/login' || endpoint === '/register' || endpoint === '/roles')) {
-    console.log('Using mock data for development/testing');
-    
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Handle login mock
-    if (endpoint === '/login' && options.method === 'POST') {
-      const body = JSON.parse(options.body);
-      const authResult = fakeAuthenticate(body.email, body.password);
-      
-      if (authResult) {
-        console.log('Mock login successful:', authResult);
-        return authResult;
-      } else {
-        // Mock failed login
-        throw {
-          status: 401,
-          message: 'Invalid email or password'
-        };
-      }
-    }
-    
-    // Handle register mock
-    if (endpoint === '/register' && options.method === 'POST') {
-      const body = JSON.parse(options.body);
-      const registerResult = fakeRegister(body);
-      
-      if (registerResult.success) {
-        console.log('Mock registration successful');
-        return registerResult;
-      } else {
-        throw {
-          status: 400,
-          message: registerResult.error || 'Registration failed'
-        };
-      }
-    }
-    
-    // Handle roles mock
-    if (endpoint === '/roles') {
-      return [
-        { id: '1', name: 'super_admin' },
-        { id: '2', name: 'admin' },
-        { id: '3', name: 'seller' },
-        { id: '4', name: 'confirmer' },
-        { id: '5', name: 'supervisor' }
-      ];
-    }
-  }
-
   // Real API call configuration
   const defaultHeaders = {
     'Content-Type': 'application/json',
@@ -203,24 +137,6 @@ export const makeApiCall = async (endpoint, options = {}) => {
     
     // Special handling for potential blocker issues
     if (error.message && error.message.includes('ERR_BLOCKED_BY_CLIENT')) {
-      // Set a flag to use the backup API for future requests
-      localStorage.setItem('useBackupApi', 'true');
-      console.warn('Switching to backup mock API due to blocked requests');
-      
-      // For login endpoints, try to use mock data immediately as fallback
-      if (endpoint === '/login' && options.method === 'POST') {
-        try {
-          const body = JSON.parse(options.body);
-          const authResult = fakeAuthenticate(body.email, body.password);
-          if (authResult) {
-            console.log('Fallback to mock login successful');
-            return authResult;
-          }
-        } catch (e) {
-          console.error('Failed to use mock login fallback:', e);
-        }
-      }
-      
       throw {
         status: 499, // Custom status code
         message: 'Request blocked by browser extension. Try disabling ad blockers or privacy extensions.'

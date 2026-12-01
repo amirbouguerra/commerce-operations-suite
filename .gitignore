@@ -1,9 +1,10 @@
 # Dependencies
 node_modules/
-package-lock.json
 
 # Environment variables
 .env
+.env.*
+!.env.example
 .env.local
 .env.development.local
 .env.test.local
@@ -13,6 +14,9 @@ backend/.env
 # Build output
 dist/
 build/
+
+# User-uploaded media
+backend/uploads/
 
 # Logs
 *.log
@@ -43,6 +47,7 @@ yarn-error.log*
 *.backup
 *.old
 *.new
+*.fixed
 
 # OS files
 Thumbs.db

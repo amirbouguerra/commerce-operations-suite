@@ -121,11 +121,11 @@ class ShopifyOrderService {
     const shopifyCustomerId = customerData.id;
     const email = customerData.email;
     
-    // Use shipping address name as fallback if customer name is missing
-    let firstName = customerData.first_name || '';
-    let lastName = customerData.last_name || '';
+    // Use ONLY shipping address name - that's what customer entered for THIS order
+    let firstName = '';
+    let lastName = '';
     
-    if (!firstName && !lastName && shippingAddress?.name) {
+    if (shippingAddress?.name) {
       const nameParts = shippingAddress.name.trim().split(' ');
       if (nameParts.length > 1) {
         firstName = nameParts[0];
@@ -135,8 +135,8 @@ class ShopifyOrderService {
       }
     }
     
-    const name = `${firstName} ${lastName}`.trim() || email;
-    const phone = customerData.phone || shippingAddress?.phone || '';
+    const name = `${firstName} ${lastName}`.trim() || email || 'N/A';
+    const phone = shippingAddress?.phone || customerData.phone || '';
 
     // Check if customer exists by Shopify customer ID
     const [existing] = await connection.query(
@@ -293,6 +293,8 @@ class ShopifyOrderService {
     if (!lineItems || lineItems.length === 0) {
       return 0;
     }
+
+    console.log(`\n🔍 DEBUG: createOrderItems called with orderId = ${orderId}`);
 
     let itemsCreated = 0;
 

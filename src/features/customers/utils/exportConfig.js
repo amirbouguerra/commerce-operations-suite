@@ -5,10 +5,10 @@
 
 export const exportConfig = {
   company: {
-    name: 'Your Company Name',
-    address: 'Company Address',
-    phone: 'Company Phone',
-    email: 'company@email.com',
+    name: '',
+    address: '',
+    phone: '',
+    email: '',
     logo: null // Can be set dynamically
   },
   

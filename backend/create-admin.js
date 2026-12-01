@@ -3,6 +3,14 @@ const mysql = require('mysql2');
 require('dotenv').config();
 
 async function createAdminUser() {
+  const email = process.env.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD before creating an administrator.');
+    process.exit(1);
+  }
+
   const pool = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
@@ -19,7 +27,7 @@ async function createAdminUser() {
     }
 
     const adminRoleId = roles[0].id;
-    const hashedPassword = await bcrypt.hash('admin123', 10);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     // Create admin user in transaction
     const connection = await pool.getConnection();
@@ -34,10 +42,10 @@ async function createAdminUser() {
         ON DUPLICATE KEY UPDATE
         password = VALUES(password),
         status = VALUES(status)`,
-        ['admin@example.com', hashedPassword, 'Admin', 'User', adminRoleId]
+        [email, hashedPassword, 'Admin', 'User', adminRoleId]
       );
 
-      const userId = result.insertId || (await connection.query('SELECT id FROM users WHERE email = ?', ['admin@example.com']))[0][0].id;
+      const userId = result.insertId || (await connection.query('SELECT id FROM users WHERE email = ?', [email]))[0][0].id;
 
       // Insert into admin_details
       await connection.query(

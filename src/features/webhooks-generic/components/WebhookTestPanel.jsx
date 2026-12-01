@@ -11,62 +11,18 @@ export default function WebhookTestPanel({ webhook, onClose, onTest }) {
   const [testResult, setTestResult] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Sample payloads for different events
-  const samplePayloads = {
-    'product.created': {
-      event: 'product.created',
-      timestamp: new Date().toISOString(),
-      data: {
-        productId: 'prod_123456',
-        name: 'Sample Product',
-        price: 29.99,
-        quantity: 100,
-        shopId: 'shop_001'
-      }
-    },
-    'product.updated': {
-      event: 'product.updated',
-      timestamp: new Date().toISOString(),
-      data: {
-        productId: 'prod_123456',
-        changes: {
-          price: { old: 29.99, new: 24.99 },
-          quantity: { old: 100, new: 95 }
-        }
-      }
-    },
-    'inventory.changed': {
-      event: 'inventory.changed',
-      timestamp: new Date().toISOString(),
-      data: {
-        productId: 'prod_123456',
-        oldQuantity: 100,
-        newQuantity: 95,
-        change: -5
-      }
-    },
-    'order.created': {
-      event: 'order.created',
-      timestamp: new Date().toISOString(),
-      data: {
-        orderId: 'order_789',
-        total: 149.95,
-        items: 3,
-        customerId: 'cust_456'
-      }
-    }
-  };
+  const buildPayload = (event) => ({
+    event,
+    timestamp: new Date().toISOString(),
+    data: {}
+  });
 
   const handleTest = async () => {
     setLoading(true);
     setTestResult(null);
 
     try {
-      const payload = samplePayloads[selectedEvent] || {
-        event: selectedEvent,
-        timestamp: new Date().toISOString(),
-        data: { test: true }
-      };
+      const payload = buildPayload(selectedEvent);
 
       const result = await onTest(webhook.id, payload);
       setTestResult(result);
@@ -81,7 +37,7 @@ export default function WebhookTestPanel({ webhook, onClose, onTest }) {
   };
 
   const copyPayload = () => {
-    const payload = samplePayloads[selectedEvent] || {};
+    const payload = buildPayload(selectedEvent);
     navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
   };
 
@@ -124,7 +80,7 @@ export default function WebhookTestPanel({ webhook, onClose, onTest }) {
             </button>
           </div>
           <pre className="payload-preview">
-            {JSON.stringify(samplePayloads[selectedEvent] || {}, null, 2)}
+            {JSON.stringify(buildPayload(selectedEvent), null, 2)}
           </pre>
         </div>
 
